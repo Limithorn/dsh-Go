@@ -27,8 +27,16 @@
 - 锁屏：`callScreenLocked` 由原生 KeyguardManager 判断（showWhenLocked 时 Activity
   resumed，Dart 收不到 onPause，判不准）；`leaveCallToLock` 收起时撤 flag，一次返回回
   锁屏；`setCallScreen` 锁竖屏 + PROXIMITY_SCREEN_OFF 贴耳熄屏。
-- 音量：通话中音量键指媒体流（Pixel 通话音量 7 与 1 输出功率相同的实测结论），
-  挂断还原；`MODIFY_AUDIO_SETTINGS` 必须有（否则 setMode 静默失败、免提键无效）。
+- 音量（2026-11-29 真机复核后改）：通话 TTS 走**媒体用法**（`PcmStream` fork(call) 一律
+  `USAGE_MEDIA`——增益按 STREAM_MUSIC 曲线算；voice_communication 在 Pixel 4 的 HAL 是
+  固定增益，通话音量 7 与 1 输出功率都是 -33 dB，通话音量滑杆推不动它）；通话中音量键在
+  `MainActivity.dispatchKeyEvent` 消费、直调 `adjustStreamVolume(STREAM_MUSIC)`。
+  旧的 `volumeControlStream = STREAM_MUSIC` 方案已删：Android 13 的
+  `AudioService.getActiveStreamType` 在 MODE_IN_COMMUNICATION 下只看 mode、把未消费的
+  音量键强交给 STREAM_VOICE_CALL，窗口的建议流不生效（真机 dumpsys：VOICE_CALL
+  7→4→5、MUSIC 一直 17）——fix 线的两半（媒体用法 + volumeControlStream）在真机上只有
+  前半真的起作用，后半必须换成键拦截才成立。挂断后不再消费，按键回系统默认；PiP 小窗
+  不收按键，走系统默认。`MODIFY_AUDIO_SETTINGS` 必须有（否则 setMode 静默失败、免提键无效）。
 - 通知：`notify/CallNotification.kt` 常驻"语音通话中"，点它回 App，挂断撤销；
   文案在模块自有 `res/values*/call_strings.xml`（照 wake_strings.xml 模式，不进共享
   i18n_strings.xml）。
@@ -57,6 +65,22 @@
   L2sMigrationTest，文件系统环境差异），**与基线同一组 7 条逐条一致，零新增**。
 - `python3 app/tool/l10n_merge.py --check`：79 parts / 8994 keys 通过。
 
+**2026-11-29 音量修复轮（真机复核 MIC-101 验收的「音量键调媒体流」不符后）**：
+
+- 改动：`PcmStream` usage 一律 `USAGE_MEDIA`（fix 线既有 delta 补搬，fork(call) 打标）；
+  `MainActivity` 删 `volumeControlStream`、加 `dispatchKeyEvent` 音量键拦截。
+- 依据：Air-DSH Pixel 4 / Android 13 / self-dev 1.4.1 dumpsys（VOICE_CALL 7→4→5、
+  MUSIC 恒 17、通话 TTS 在 VOICE_COMMUNICATION 上）+ AOSP 13
+  `AudioService.adjustSuggestedStreamVolume`/`getActiveStreamType`（mode 强制通话流，
+  建议流仅在通话流不活跃时兜底）+ `PhoneWindowManager`（手机上音量键 PASS_TO_USER，
+  Activity 可消费——相机快门键同机制）。
+- `flutter analyze`（app/）：**No issues found**。
+- `flutter test test/speech/call_card_controls_test.dart test/speech/collapsed_call_flow_test.dart
+  test/speech/collapsed_card_hit_test.dart test/state/call_surface_state_test.dart`：**全绿**。
+- `gradle :app:compileArm64DebugKotlin`：**编译通过**。
+- `gradle :app:testArm64DebugUnitTest`：与基线同一组既有环境失败，零新增。
+- 待真机复核：见「未解决」第 1 条更新。
+
 ## 已排除（别再走一遍）
 
 - **参考实现里 state→ui 的 import**（`voice_call_host.dart` import `voice_call_page.dart`
@@ -79,9 +103,15 @@
 
 ## 未解决 / 决策点
 
-1. **真机全链路未做**（语音相关模拟器测不出来，本机只跑了 Dart 侧）：通话→收起→
-   他处可点→展开（计时接着走）→PiP→锁屏叫醒→挂断通知撤销；音量键通话中调媒体流；
-   贴耳熄屏；一次返回回锁屏（leaveCallToLock）。落地后按本清单逐条过。
+1. **真机全链路**（2026-11-28 Air-DSH 在 Pixel 4 / Android 13 / self-dev 1.4.1 验过一轮）：
+   通过——通话启动（通知 + MODE_IN_COMMUNICATION）、收起卡片（他处可点、计时接着走）、
+   PiP 小窗（autoEnter、通话不断）、点通知回全屏、锁屏叫醒（不闪退）、收起后一次返回回锁屏
+   （leaveCallToLock）、挂断（通知撤销、音频模式恢复）。**未过**——通话中音量键落
+   STREAM_VOICE_CALL 而非媒体流（2026-11-29 已修，见上方修复轮，待重测：①按音量键
+   `dumpsys audio` 的 STREAM_MUSIC 应动、VOICE_CALL 不动；②听感随媒体音量档位可听变化；
+   ③媒体用法下听筒/免提切换仍正常——通话态媒体流跟随 setCommunicationDevice 的复核）。
+   **未验证**——贴耳熄屏（PROXIMITY_SCREEN_OFF 无法 adb 模拟，需贴身测）；音量 +40% 听感、
+   音色主观差异、中文音素需人耳。
 2. **D1（verbatimInput 逐字模式落点）——拍板：维持上游形态，不引入新挂点。**
    上游 HEAD 的 `verbatimInput` 本来就是 `VoiceCallController` 的一个可选参数
    （`speech/call/voice_call.dart:101`，`conversation.send()` 时决定送逐字文本还是

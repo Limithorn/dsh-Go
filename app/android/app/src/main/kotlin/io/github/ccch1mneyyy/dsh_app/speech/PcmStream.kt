@@ -61,7 +61,15 @@ class PcmStream(
             AudioTrack.Builder()
                 .setAudioAttributes(
                     AudioAttributes.Builder()
-                        .setUsage(if (call) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_MEDIA)
+                        // fork(call): 一律媒体用法——通话音轨的增益也按 STREAM_MUSIC 曲线算。
+                        // Pixel 4 实测：voice_communication 这条路在 HAL 里是固定增益，通话音量
+                        // 7 与 1 的输出功率都是 -33 dB，通话音量滑杆推不动它（2026-11-28 真机
+                        // dumpsys 复核：通话 TTS 确在 VOICE_COMMUNICATION 上，音量键全落 VOICE_CALL）。
+                        // 免提/听筒的路由交给 SpeechPlugin 的通信模式切换（MODE_IN_COMMUNICATION 下
+                        // 媒体流会跟 setCommunicationDevice 走），不要在这条轨上设 preferredDevice——
+                        // 那样 patch 会建到 earpiece，轨却留在 SPEAKER。软件 AEC 直接从写入前的 PCM
+                        // 取参考，不依赖 usage 或 HAL remap。[call] 字段仍用于焦点豁免与打断同步。
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                         .build(),
                 )

@@ -18,6 +18,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.util.Rational
+import android.view.KeyEvent
 import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -249,6 +250,36 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    // fork(call): 通话中音量键直调媒体流。未被 Activity 消费的音量键在
+    // MODE_IN_COMMUNICATION 下会被 AudioService 按通话模式强行交给
+    // STREAM_VOICE_CALL（getActiveStreamType 只看 mode，setVolumeControlStream
+    // 的建议不生效——真机 dumpsys：VOICE_CALL 7→4→5，MUSIC 一直不动，旧线的
+    // volumeControlStream 方案等于没写），而 Pixel 的通话音量是 HAL 固定增益、
+    // 推不动；通话 TTS（媒体用法）真正跟随的是媒体音量。通话中把键在到达系统
+    // 之前消费掉、改调 STREAM_MUSIC，滑杆、按键、听感三者才对得上。挂断后不再
+    // 消费，按键回到系统默认；画中画小窗不收按键，走系统默认，不在此处理。
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (callActive &&
+            (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)
+        ) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                val direction =
+                    if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP) AudioManager.ADJUST_RAISE
+                    else AudioManager.ADJUST_LOWER
+                runCatching {
+                    getSystemService(AudioManager::class.java)?.adjustStreamVolume(
+                        AudioManager.STREAM_MUSIC,
+                        direction,
+                        AudioManager.FLAG_SHOW_UI,
+                    )
+                }
+            }
+            // 长按的重复 DOWN 各调一格（与系统按住滑动的节奏一致）；UP 也吞掉，不留漏网键。
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     private fun finishAssistantYield(stopped: Boolean) {
         assistantMain.removeCallbacks(assistantYieldTimeout)
         assistantYield?.success(stopped)
@@ -334,11 +365,6 @@ class MainActivity : FlutterActivity() {
                 // fork(call): 通话页告诉原生现在是不是在通话，按 home 时据此决定要不要缩成小窗。
                 "setCallActive" -> {
                     callActive = call.argument<Boolean>("active") ?: false
-                    // 通话中让音量键去调媒体流（官方文档 Controlling Your App's Volume and Playback 的做法）。
-                    // 理由：这条音轨的增益本来就按媒体流算（Pixel 上通话音量 7 与 1 的输出功率都是 -33.0 dB），
-                    // 键指到通话音量反而调不动。挂断就还原，界面里别的按键不受影响。
-                    volumeControlStream =
-                        if (callActive) AudioManager.STREAM_MUSIC else AudioManager.USE_DEFAULT_STREAM_TYPE
                     // 常驻"语音通话中"通知：小窗按 x 关掉后通话还在，通知栏让用户看得见；
                     // 点它回到 App。生命周期跟 callActive 一致，只在通话真正结束时撤掉。
                     if (callActive) CallNotification.show(applicationContext)
