@@ -127,8 +127,9 @@ fork 的替身与扩展尽量放独立文件；必须动共享 fakes 时，只�
 每个模型/大资产带四件套：来源 URL、SHA-256、大小、LICENSE 文本；assets 声明在
 pubspec 集中一块 + 注释。
 
-- 正例：`3dspeaker-campplus-LICENSE.txt` + 28MB onnx；`local_tts.dart` 的
-  pack 注释（URL/sha256/bytes）；wake 模型 4 件套 + `keywords.txt/tokens.txt`。
+- 正例：`3dspeaker-campplus-LICENSE.txt` + 28MB onnx；wake 模型 4 件套 +
+  `keywords.txt/tokens.txt`。已下架的 `local_tts.dart`（2026-11-29，见
+  `local-tts-handoff.md` 顶部）曾以 pack 注释把 URL/sha256/bytes 三件钉死，写法可参考但代码不再存在。
 - 检查：新资产 PR 必须能回答"从哪来、多大、什么许可、怎么校验"。
 
 ### R10 文档三段式 + 勘误保留
@@ -157,7 +158,7 @@ pubspec 集中一块 + 注释。
 | 唤醒词 | `wake/WakePlugin.kt`、`WakeCapture.kt`、`WakeWordService.kt`、`lib/speech/wake_*.dart`、`state/wake_*.dart`、`assets/wake/*`、`values*/wake_strings.xml` | `DshFlutterEngine` 注册 1 行；Manifest service+permission；`app.dart` `navigatorKey`、import 3 行 | 无（好范例） |
 | 声纹 | `nativemedia/CampplusEmbedder.kt`、`SpeakerGate.kt`、`Thresholds.kt`、`speech/Voiceprint*.kt`、`lib/speech/voiceprint_*.dart`、`sherpa_speaker_embedder.dart`、`nativemedia/speaker_gate_bridge.dart`、enroll/list/diagnostics 页 | `SpeechPlugin.createGate()` 挂接；`TurnGate.bargeOffset` 扩展 | `SpeechPlugin.kt` 45 方法（**高**）；`CallSettings` 10 字段（**高**）；`speech_fakes.dart`（中） |
 | AEC/音源 | `speech/AecSupport.kt`、`AecReference.kt`、`SoftwareAec.kt`、`EchoTone.kt`、`MicSource.kt`、`VoiceProbe.kt`、aec_diagnostics 页 | `PcmStream.write()` 喂参考；`CallCapture` 过 AEC | `SpeechPlugin.kt`（**高**）；`CallCapture.kt`/`PcmStream.kt`（中，时序敏感） |
-| TTS 双引擎 | `lib/speech/local_tts.dart`、`edge_tts.dart` | `companion_voice_source.dart` 枚举 + fetch 分支；`app.dart` 预热 | `companion_voice_source.dart`（低） |
+| TTS（云端） | `lib/speech/edge_tts.dart`（离线 Kokoro 已于 2026-11-29 下架，见 `local-tts-handoff.md`） | `companion_voice_source.dart` 枚举 + fetch 分支 | `companion_voice_source.dart`（低） |
 | 通话形态 | `state/voice_call_host.dart`、`call_surface_state.dart`、`picture_in_picture.dart`、`app_navigation.dart`、`notify/CallNotification.kt`、`call_backdrop/call_visuals` 大改 | `MainActivity`：`setCallActive`/`enterPictureInPicture`/`setCallScreen`/`leaveCallToLock` 4 个 case + `onUserLeaveHint`/`onPause`/`onResume`/`popSystemNavigator` 4 处生命周期；Manifest `supportsPictureInPicture`、MODIFY_AUDIO_SETTINGS | `voice_call_page.dart` 802/214（**高**）；`voice_call.dart` 254 行（**高**）；`root_gate.dart`/`page_frame.dart`（低） |
 | 设置页 | `graded_slider_tile.dart`、`choice_list_page.dart`、`mic_capture_section.dart`、`call_boost_section.dart`、`voiceprint_section.dart`、各诊断页 | 设置入口 1 行 | `voice_settings_page.dart` 1017/778（**高**）；`settings_widgets.dart` 693/615（**高**）；`speech_settings.dart` 425/261（**高**）；l10n parts（低，生成器兜底） |
 | 诊断/取证 | `speech_diagnostics_page`、`speech_self_test_page`、`screen_test_page`、`voice_level_meter`、`SpeakerScreenTest.kt`、`scripted_conversation.dart`、`tool/wake_probe.dart` | `dsh/speech` probe/screenTest 方法 | `SpeechPlugin.kt`（**高**） |

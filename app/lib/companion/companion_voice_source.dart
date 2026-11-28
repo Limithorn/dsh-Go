@@ -18,17 +18,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../speech/deepseek_speech.dart';
 
-// fork(tts): 本地离线音源，A 区实现自成一体（app/lib/speech/local_tts.dart）。
-import '../speech/local_tts.dart';
 // fork(tts): Edge 云端音源，A 区实现自成一体（app/lib/speech/edge_tts.dart）。
 import '../speech/edge_tts.dart';
 
 /// The order the voice page lists them in. [deepseek] is DeepSeek's own speech
 /// API, paid by the signed-in account or the API key (deepseek_speech.dart).
-/// [local] is the Kokoro pack on the phone itself (local_tts.dart): nothing
-/// leaves the device and nothing is paid per character.
 // fork(tts): Edge 云端音源（edge_tts.dart）：免费无 key，但要联网；挂枚举末位。
-enum CompanionVoiceSource { deepseek, system, preset, openai, custom, local, edge }
+// 离线 Kokoro（原 [local] 值）2026-11-29 按用户决定下架：真机长回复首句 47 秒、
+// 主 isolate 合成触发 ANR，在线 Edge 已覆盖同一需求；旧存档里的 "local" 由
+// fromPlain 的名字查找落回默认音源。
+enum CompanionVoiceSource { deepseek, system, preset, openai, custom, edge }
 
 /// Her style, for services that take one, when the person hasn't written their own.
 const companionVoiceStyleDefault = '用自然、温柔、带一点俏皮的少女语气说，像在陪朋友聊天。';
@@ -205,8 +204,6 @@ class CompanionVoiceSettings {
     this.openaiModel = 'gpt-4o-mini-tts',
     this.openaiVoice = 'alloy',
     this.openaiInstructions = '',
-    // fork(tts): 本地 Kokoro 的音色 sid，默认 48（zf_xiaoyi）。
-    this.localVoice = LocalTtsPack.chineseFemale,
     // fork(tts): Edge 音色，默认 zh-CN-XiaoyiNeural（edge_tts.dart 的音色表）。
     this.edgeVoice = edgeDefaultVoice,
     this.customUrl = '',
@@ -249,10 +246,6 @@ class CompanionVoiceSettings {
   /// How to speak, for models that take it (gpt-4o-mini-tts). Not stored: presets set it.
   final String openaiInstructions;
 
-  /// Which voice of the pack on the phone (Kokoro's sid; 48 is zf_xiaoyi).
-  // fork(tts): 随存档走（cafb4b5a 的教训：切换入口可以后做，音色记忆不能丢）。
-  final int localVoice;
-
   /// Which Edge voice (edgeVoices): Xiaoyi until one is picked.
   // fork(tts): 同样随存档走；协议钉在 Edge 扩展上，失效只影响这一路音源。
   final String edgeVoice;
@@ -285,8 +278,6 @@ class CompanionVoiceSettings {
   bool get configured => switch (source) {
     // Who pays is only known when asking (deepseek_speech.dart).
     CompanionVoiceSource.deepseek || CompanionVoiceSource.system => true,
-    // fork(tts): 模型在不在手机上，问的时候才知道（local_tts.dart）。
-    CompanionVoiceSource.local => true,
     // fork(tts): Edge 免费、无 key；服务应不应答，问的时候才知道（edge_tts.dart）。
     CompanionVoiceSource.edge => true,
     CompanionVoiceSource.preset =>
@@ -311,7 +302,6 @@ class CompanionVoiceSettings {
     String? openaiModel,
     String? openaiVoice,
     String? openaiInstructions,
-    int? localVoice, // fork(tts)
     String? edgeVoice, // fork(tts)
     String? customUrl,
     bool? customPost,
@@ -334,7 +324,6 @@ class CompanionVoiceSettings {
     openaiModel: openaiModel ?? this.openaiModel,
     openaiVoice: openaiVoice ?? this.openaiVoice,
     openaiInstructions: openaiInstructions ?? this.openaiInstructions,
-    localVoice: localVoice ?? this.localVoice, // fork(tts)
     edgeVoice: edgeVoice ?? this.edgeVoice, // fork(tts)
     customUrl: customUrl ?? this.customUrl,
     customPost: customPost ?? this.customPost,
@@ -356,7 +345,6 @@ class CompanionVoiceSettings {
     'openaiBase': openaiBase,
     'openaiModel': openaiModel,
     'openaiVoice': openaiVoice,
-    'localVoice': localVoice, // fork(tts)
     'edgeVoice': edgeVoice, // fork(tts)
     'customUrl': customUrl,
     'customPost': customPost,
@@ -393,8 +381,6 @@ class CompanionVoiceSettings {
       openaiBase: text('openaiBase', d.openaiBase),
       openaiModel: text('openaiModel', d.openaiModel),
       openaiVoice: text('openaiVoice', d.openaiVoice),
-      // fork(tts): 旧存档没有这个键时落回默认音色，存了就带回来。
-      localVoice: map['localVoice'] is int ? map['localVoice'] as int : d.localVoice,
       // fork(tts): Edge 同理；旧存档解析回默认 Xiaoyi。
       edgeVoice: text('edgeVoice', d.edgeVoice),
       customUrl: text('customUrl', d.customUrl),
@@ -564,8 +550,6 @@ Future<CompanionVoiceAudio> fetchCompanionVoice(
   DeepSeekSpeechResolver? deepseek,
 }) async {
   if (settings.source == CompanionVoiceSource.deepseek) return _deepseek(settings, text, deepseek, timeout);
-  // fork(tts): 本地 Kokoro：不联网、不走 HTTP 客户端，也就不受下面的超时与解析管。
-  if (settings.source == CompanionVoiceSource.local) return _local(settings, text);
   // fork(tts): Edge 云端：裸 websocket 协议，不走 HTTP 客户端；失败只影响这一路。
   if (settings.source == CompanionVoiceSource.edge) return _edge(settings, text, timeout);
   if (settings.cloning) {
@@ -592,8 +576,7 @@ Future<CompanionVoiceAudio> fetchCompanionVoice(
         }),
       ),
       CompanionVoiceSource.custom => _custom(settings, text, client),
-      CompanionVoiceSource.local || // fork(tts): 开头已提前返回；这里只是让 switch 认全枚举。
-      CompanionVoiceSource.edge || // fork(tts): 同上。
+      CompanionVoiceSource.edge || // fork(tts): 开头已提前返回；这里只是让 switch 认全枚举。
       CompanionVoiceSource.deepseek ||
       CompanionVoiceSource.system ||
       CompanionVoiceSource.preset => throw const CompanionVoiceError('system voice is not fetched'),
@@ -621,10 +604,6 @@ Future<CompanionVoiceAudio> fetchCompanionVoice(
   return CompanionVoiceAudio(bytes, kind);
 }
 
-// fork(tts): The pack on the phone, loaded once and kept: opening it reads
-// 109 MB.
-LocalTts? _localTts;
-
 /// fork(tts): One sentence from Microsoft's Edge read-aloud service
 /// (edge_tts.dart): free, no key. The failure names its reason (`edge …`) so
 /// the person can switch to another source; it never retries and never
@@ -639,38 +618,6 @@ Future<CompanionVoiceAudio> _edge(CompanionVoiceSettings settings, String text, 
     throw CompanionVoiceError('edge ${error.reason}');
   } on Object catch (error) {
     throw CompanionVoiceError('edge $error');
-  }
-}
-
-/// fork(tts): Loads the pack before it is needed, when it is the chosen voice.
-///
-/// Called once as the app starts (app.dart). Failing here is silent: the first
-/// real sentence reports the reason where it can be read.
-Future<void> warmLocalTts() async {
-  if (_localTts != null) return;
-  try {
-    final pack = await localTtsInstalled();
-    if (pack == null) return;
-    _localTts = await LocalTts.open(pack);
-  } on Object {
-    // See above.
-  }
-}
-
-/// fork(tts): One sentence from the Kokoro pack on the phone (local_tts.dart).
-Future<CompanionVoiceAudio> _local(CompanionVoiceSettings settings, String text) async {
-  try {
-    var tts = _localTts;
-    if (tts == null) {
-      final pack = await localTtsInstalled();
-      if (pack == null) throw const CompanionVoiceError('local model is not installed');
-      tts = _localTts = await LocalTts.open(pack);
-    }
-    return CompanionVoiceAudio(tts.speak(text, sid: settings.localVoice), 'wav');
-  } on CompanionVoiceError {
-    rethrow;
-  } on Object catch (error) {
-    throw CompanionVoiceError('local $error');
   }
 }
 

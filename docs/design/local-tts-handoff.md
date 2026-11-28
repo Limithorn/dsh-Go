@@ -1,5 +1,20 @@
-# 本地离线 TTS（Kokoro）handoff — MIC-95
+# 本地离线 TTS（Kokoro）handoff — MIC-95（已下架）
 
+> **决策记录（2026-11-29，用户拍板）：本模块从 self-dev 移除，不再上线。**
+> 理由：真机实测长回复首句 **47 秒**、整段文本在主 isolate 同步合成触发系统 ANR
+> （`/data/anr/anr_2026-11-29-01-53-58-478`，`Waited 5005ms for FocusEvent`，
+> `Choreographer: Skipped 4156/4190 frames`），而用户判断本地离线音源使用率低、
+> **有在线 API 可替代**（本线 Edge 云端 TTS 已落地，见 `edge-tts-handoff.md`；
+> 上游 system/DeepSeek/OpenAI 兼容接口均可用）。
+> 移除内容：`app/lib/speech/local_tts.dart`、`app/test/speech/local_tts_test.dart`、
+> `CompanionVoiceSource.local` 枚举值与 `localVoice` 字段、`app.dart` 预热块、
+> 设置页下载分区与 l10n 6 键；旧存档里的 `"source": "local"` 落回默认音源（有测试）。
+> **本文件保留为历史**：修复方向（分句合成让出事件循环 / 合成搬专用 isolate）与
+> 上面测到的数据，将来若要重做离线音源可直接复用。设备上已下载的 350MB 包位于
+> App 私有目录 `<support>/tts/`，卸载或清除 App 数据即可释放（代码里不再清理）。
+>
+> 以下为 2026-11-28 的移植记录（历史，勿据此恢复代码）。
+>
 > 2026-11-28。把 `fix/mic-source-unify` 上的本地离线 TTS 按模块化规范移植到 self-dev 线的交接记录。
 > 规范依据 `docs/design/fork-modularity-standard.md`；接触面登记见 `docs/design/fork-seams.md` §1 行 01。
 > fix 线参考提交（`git log --follow app/lib/speech/local_tts.dart`）：26c880c8f → 90f7f5470 →

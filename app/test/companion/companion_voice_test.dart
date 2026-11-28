@@ -686,8 +686,8 @@ void main() {
 
     for (final (os, sources) in [
       ('ohos', ['deepseek', 'system']),
-      // fork(tts): android 多本地离线与 Edge 云端两档（ohos 都屏蔽，仍只有前两项）。
-      ('android', ['deepseek', 'system', 'preset', 'openai', 'custom', 'local', 'edge']),
+      // fork(tts): android 多 Edge 云端一档（ohos 屏蔽；本地离线音源 2026-11-29 已下架）。
+      ('android', ['deepseek', 'system', 'preset', 'openai', 'custom', 'edge']),
     ]) {
       testWidgets('朗读 on $os offers the voices it can play: $sources', (tester) async {
         SharedPreferences.setMockInitialValues({});

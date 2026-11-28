@@ -21,12 +21,12 @@
   是 `edgeSpeak` 的默认参数，抬到听得清又不到削波。
 - **错误出口可执行、不静默**：`EdgeTtsError` → `CompanionVoiceError('edge <原因>')` →
   `lastError` 行内展示（connect 失败 / handshake 非 101 / turn.error / timeout / empty reply 各有
-  短句），用户看到原因即可去音源页换回 system/DeepSeek/本地；不重试、不风暴。
+  短句），用户看到原因即可去音源页换回 system/DeepSeek/OpenAI 兼容接口；不重试、不风暴。
 - **联网面**：只连 `speech.platform.bing.com:443`（合成 websocket + 读 Date 头各一次），
   无其他域名、无遥测。
 - **音色表**：8 个（zh-CN ×5 含默认 `zh-CN-XiaoyiNeural`、zh-TW ×1、en-US ×2），
-  `edgeVoice` 随存档往返（`plain()/fromPlain()`），旧存档无该键落回默认——与 local 的
-  `localVoice` 同一模式。
+  `edgeVoice` 随存档往返（`plain()/fromPlain()`），旧存档无该键落回默认——与已下架的 local
+  的 `localVoice` 是同一模式（那一档 2026-11-29 按用户决定移除，见 `local-tts-handoff.md`）。
 
 ## 2. 已排除
 
