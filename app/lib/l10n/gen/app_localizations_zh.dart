@@ -20842,16 +20842,13 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get voiceEnhanceTitle => '语音增强';
-
-  @override
-  String get voiceEnhanceEntryHint => '回声消除、回声门限、麦克风增益（自研）';
+  String get voiceEnhanceTitle => '通话增强';
 
   @override
   String get voiceEnhanceFooter => '这些是自研分支的通话增强；总开关关掉后回到上游行为：只用系统 AEC、不加门限、麦克风增益 1×。';
 
   @override
-  String get voiceEnhanceEnabled => '语音增强';
+  String get voiceEnhanceEnabled => '启用通话增强';
 
   @override
   String get voiceEnhanceEnabledHint => '关掉后恢复上游的通话采集行为，下面的选项一并失效';

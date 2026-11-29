@@ -22042,17 +22042,14 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get voiceEnhanceTitle => 'Voice enhancement';
-
-  @override
-  String get voiceEnhanceEntryHint => 'Echo cancellation, echo gate, microphone gain (fork only)';
+  String get voiceEnhanceTitle => 'Call enhancement';
 
   @override
   String get voiceEnhanceFooter =>
       'These are the fork\'s call enhancements; switch the master off to return to upstream behaviour: system AEC only, no level floor, gain 1×.';
 
   @override
-  String get voiceEnhanceEnabled => 'Voice enhancement';
+  String get voiceEnhanceEnabled => 'Enable call enhancement';
 
   @override
   String get voiceEnhanceEnabledHint => 'Off restores the upstream call capture and disables the options below';

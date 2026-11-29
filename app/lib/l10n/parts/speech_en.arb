@@ -138,10 +138,9 @@
       }
     }
   },
-  "voiceEnhanceTitle": "Voice enhancement",
-  "voiceEnhanceEntryHint": "Echo cancellation, echo gate, microphone gain (fork only)",
+  "voiceEnhanceTitle": "Call enhancement",
   "voiceEnhanceFooter": "These are the fork's call enhancements; switch the master off to return to upstream behaviour: system AEC only, no level floor, gain 1×.",
-  "voiceEnhanceEnabled": "Voice enhancement",
+  "voiceEnhanceEnabled": "Enable call enhancement",
   "voiceEnhanceEnabledHint": "Off restores the upstream call capture and disables the options below",
   "voiceEnhanceMeasure": "Measure my voice range",
   "voiceEnhanceMeasureHint": "Tap in a quiet room; I listen for 2.4 s and only show the voice level range, changing nothing",

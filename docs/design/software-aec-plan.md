@@ -264,7 +264,7 @@ VAD 只看概率、不看电平，于是 −60 的残余也能开话。修复：
 
 ## 语音增强设置模块（2026-11-29，MIC-107）
 
-这几个自研开关不再塞进上游的语音设置页，单独一页 **设置 › 语音 › 语音增强**：
+这几个自研开关作为 **设置 › 语音** 一级页面里的独立分区「**通话增强**」，与朗读、识别方式、语音模型、实时字幕、语音通话并列，**不新增二级页面**：
 
 | 控件 | 值 | 说明 |
 |---|---|---|
@@ -274,9 +274,9 @@ VAD 只看概率、不看电平，于是 −60 的残余也能开话。修复：
 | 麦克风增益 | 1–8×，默认 1 | AEC 之后、电平/识别之前 |
 | 测量人声范围 | 只测量 | 听 2.4 s，报 10/50/90 分位（如 −41…−23 dBFS，中位 −30）；**不改任何设置** |
 
-**可插拔性**：A 区 `ui/settings/voice_enhance_page.dart`、`speech/voice_enhance_settings.dart`（自有存储键
+**可插拔性**：A 区 `ui/settings/voice_enhance_section.dart`（整个分区）、`speech/voice_enhance_settings.dart`（自有存储键
 `speech_enhance_v1`）、`speech/MicGainProbe.kt`、`nativemedia/CallAudioSettings.kt`；B 区只有
-`voice_settings_page.dart` 一个入口 tile、`SpeechPlugin.callStart` 的四个可选键
+`voice_settings_page.dart` 里 `const VoiceEnhanceSection()` 一行、`SpeechPlugin.callStart` 的四个可选键
 （`enhance`/`softwareAec`/`aecLevelDb`/`micGain`）、以及既有的 `CallCapture`/`NeuralGate`/`PcmStream`/
 `CompanionVoicePlugin` 挂点。`CallSettings` 不再新增字段（上一版加过的三个已移出，遵守 R5）；
 原生缺省值就是上游行为（`enhance=false`、无门限、增益 1），老调用方不传键也不变。

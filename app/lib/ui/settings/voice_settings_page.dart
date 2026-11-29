@@ -21,7 +21,7 @@ import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'settings_widgets.dart';
-import 'voice_enhance_page.dart';
+import 'voice_enhance_section.dart';
 
 String voiceModeLabel(L10n l10n, VoiceMode mode) => switch (mode) {
   VoiceMode.auto => l10n.voiceModeAuto,
@@ -226,15 +226,6 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> {
               value: call.bargeIn,
               onChanged: (on) => unawaited(calls.edit((saved) => saved.copyWith(bargeIn: on))),
             ),
-            SettingsTile(
-              key: const ValueKey('speech-call-enhance'),
-              icon: AppIcons.voice,
-              title: l10n.voiceEnhanceTitle,
-              subtitle: l10n.voiceEnhanceEntryHint,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const VoiceEnhancePage()),
-              ),
-            ),
             SettingsSegmentTile<CallPause>(
               key: const ValueKey('speech-call-pause'),
               title: l10n.speechCallPause,
@@ -266,6 +257,7 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> {
             ),
           ],
         ),
+        const VoiceEnhanceSection(),
       ],
     );
   }

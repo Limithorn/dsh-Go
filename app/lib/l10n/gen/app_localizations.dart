@@ -38337,14 +38337,8 @@ abstract class L10n {
   /// No description provided for @voiceEnhanceTitle.
   ///
   /// In zh, this message translates to:
-  /// **'语音增强'**
+  /// **'通话增强'**
   String get voiceEnhanceTitle;
-
-  /// No description provided for @voiceEnhanceEntryHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'回声消除、回声门限、麦克风增益（自研）'**
-  String get voiceEnhanceEntryHint;
 
   /// No description provided for @voiceEnhanceFooter.
   ///
@@ -38355,7 +38349,7 @@ abstract class L10n {
   /// No description provided for @voiceEnhanceEnabled.
   ///
   /// In zh, this message translates to:
-  /// **'语音增强'**
+  /// **'启用通话增强'**
   String get voiceEnhanceEnabled;
 
   /// No description provided for @voiceEnhanceEnabledHint.
