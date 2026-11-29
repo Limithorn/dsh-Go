@@ -190,6 +190,7 @@ class CallCapture(
                 val current = utterance
                 when {
                     edge == SpeechGate.Edge.START && (!overPlayback || bargeIn) -> {
+                        Log.i("SpeechGate", "start level=$level over=$overPlayback")
                         val out = ByteArrayOutputStream(RATE * 2 * 4)
                         for (old in preroll) append(out, old)
                         append(out, frame)

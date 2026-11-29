@@ -58,12 +58,12 @@ class NeuralGateTest {
         val gate = NeuralGate(vad, turn, echoCancelled, worker, { failures += it }, pause)
         var now = 0L
         private val frame = ShortArray(320)
-        fun feed(probability: Float, frames: Int, sample: Short = 1000): List<Edge> {
+        fun feed(probability: Float, frames: Int, sample: Short = 1000, level: Double = -30.0): List<Edge> {
             vad.value = probability
             frame.fill(sample)
             val edges = mutableListOf<Edge>()
             repeat(frames) {
-                val edge = gate.consume(frame, -30.0, now)
+                val edge = gate.consume(frame, level, now)
                 now += 20
                 if (edge != Edge.NONE) edges += edge
             }
@@ -90,6 +90,15 @@ class NeuralGateTest {
             c.worker.runNext()
             assertEquals(emptyList<Edge>(), c.feed(0.1f, 1))
             assertEquals(1, c.failures.size)
+        }
+    }
+
+    @Test fun playbackNeedsARealLevelNotJustAQuietEcho() {
+        Capture().use { c ->
+            c.gate.setPlaying(true, c.now)
+            // The Xperia echo: Silero says speech, the level says speaker residue.
+            assertEquals(emptyList<Edge>(), c.feed(0.95f, 40, 0, -60.0))
+            assertEquals(listOf(Edge.START), c.feed(0.95f, 10, 1000, -30.0))
         }
     }
 

@@ -246,6 +246,13 @@
 
 **验证**：`testArm64DebugUnitTest --tests "*SoftwareAecTest"` **2/2 通过**；debug APK 构建成功并已无线安装到 Xperia（versionCode `11291242`）。**运行时效果待真机通话复测**，读数看 `logcat -s SoftwareAec`。
 
+**真机根因（2026-11-29 14:39 日志，第三轮）**：自打断不是能量门，是 **Silero VAD（`nativemedia/NeuralGate.kt`）**
+把 TTS 残余当人声。`SpeechGate` 日志：`speechStart over=true` 时 `micDb=-60 dBFS`、`refDb=-14 dBFS`、
+`correlation=0`、`frames=0`——系统 AEC 已把媒体回声压到 −60，软件 AEC 没有相干参考可减，只能直通；
+VAD 只看概率、不看电平，于是 −60 的残余也能开话。修复：播放期 VAD 判开口再加 `PLAY_LEVEL_DB=-42 dBFS`
+下限（非播放期不变），并记录 `start level=`。**这台机器上真正治自打断的是这道电平门**；软件 AEC
+在拿到相干参考前不参与，保留给系统 AEC 压不干净的其他机型。
+
 **构建注意（2026-11-29 踩到）**：`flutter build apk` 不会生成 `runtime/out`；缺
 `assets/runtime/manifest.json` 时 App 启动即报「App 内的运行环境包不完整」（`manifest:` 错误，
 见 `app/lib/ui/engine/engine_status.dart`）。验证包必须先把 `runtime/out/arm64-v8a/{assets,jniLibs}`
