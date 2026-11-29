@@ -28,7 +28,7 @@
   （`wake.sensitivity` vs `CallSettings`），换档要 stop→start 重建 spotter（门槛只在构造时读得进去）。
 - **离线探针可用**：`cd app && dart run tool/wake_probe.dart` ——「你好肥鱼 / 你好米 / 小艺小艺 /
   米米」四个词全部转出音素行且逐一命中 tokens.txt（227 个 token，零缺失）。
-- **验证记录（本机 macOS，命令与结果）**：
+- **验证记录（本机 macOS + Pixel 4 真机，命令与结果）**：
   - `flutter analyze`（app/）：**No issues found**。
   - `flutter test test/speech test/state`：**+1025 全绿**（含新增 `wake_state_test.dart` 5 例、
     照搬的 `wake_sensitivity_test.dart` 3 例）。
@@ -41,6 +41,7 @@
     （L2sMigrationTest ×1、ProotTempFilesTest ×6，本机文件系统环境差异，call-surface-handoff
     已登记），**零新增**。
   - `dart run tool/wake_probe.dart`：见上。
+  - **Pixel 4 / Android 13 运行时**：服务/采集/后台/关闭/R9 五条全过，详见 D-WAKE-1。
 
 ## 2. 已排除（别再走一遍）
 
@@ -65,17 +66,31 @@
 
 ## 3. 未解决 / 决策点
 
-- **D-WAKE-1（真机清单，运行时半未跑，如实标注）**：本次两台在架设备（Pixel 4 / Android 13、
-  Xperia / Android 14）都带 PIN 锁屏，UI 驱动不了，运行时验证只完成静态半（§1）。待解锁后按
-  `wake-call-on-companion.md` §6.1 三条 + 验收四条走：
-  1. 开关打开 → 服务前台、通知在栏、`dumpsys activity services` 见 `foregroundServiceType=microphone`；
-     **Android 14（Xperia）重点**：App 可见时启动是否被放行（文档结论的真机闭环）。
-  2. 真人说「你好肥鱼」→ App 回前台、通话页推上来（验 `DshFlutterEngine` 注册行 + `openCall` 注入）。
-  3. 锁屏状态命中 → 亮屏、通话页过 keyguard（`bringToFront` + setCallActive 的 showWhenLocked 链）。
-  4. 通话进行中命中 → 不另开一通、不打断（`openChatCall` 的 host.call 分支只做 reexpand）。
-  5. 外放长句不自触发（回声自唤；fix 线 `VOICE_RECOGNITION` 的 AEC 声称兜住，未测）。
-  6. 连续挂 8 小时耗电曲线（§6.1 第 2 条，soak 由人跑）。
-  7. 首次开启时模型落盘 + SHA-256 校验实跑（`run-as ... ls files/wake` + 比对摘要）。
+- **D-WAKE-1（真机清单）**：2026-11-29 在 **Pixel 4 / Android 13** 上完成运行时验证（解锁后 UI 驱动 +
+  dumpsys/logcat/run-as 取证）；**Xperia / Android 14** 只完成安装与包内核对（设备仍锁屏）。逐条：
+  **已过（Pixel）**：
+  1. 开关打开 → 服务前台（`isForeground=true foregroundId=3091`，通知渠道 `dsh-wake`），toggle 变
+     「在听你叫它」，无报错。
+  2. 采集实跑：`dumpsys media.audio_flinger` 的 InputThread 为 16 kHz 单声道
+     `AUDIO_SOURCE_VOICE_RECOGNITION` + 内置麦克风，`Frames read` 持续增长、`Last read 27 ms`；
+     `dumpsys audio` 记录 `rec update … src:VOICE_RECOGNITION`。
+  3. **后台继续听**：HOME 后服务仍 `isForeground=true`、InputThread 不 Standby、继续读帧。targetSdk 28
+     下 FGS 麦克风在 App 不可见时保持；Android 14 的 FGS 类型强制对 targetSdk<34 不生效，manifest 仍
+     如实声明 `microphone` 类型。
+  4. 开关关闭 → 服务 0、InputThread 消失、通知 3091 撤销（渠道定义按 Android 惯例保留）——R4 成立。
+  5. R9 实跑：删掉 `files/wake` 后开启，五个文件按钉死大小重落盘，encoder/decoder/joiner/tokens 的
+     SHA-256 与 `wakeModelFiles` 逐一相同；keywords.txt 为自定义词（`syncTo` 写入），与打包词表不同
+     属预期。
+  **待真人（合成音替代不了）**：
+  6. 真人说唤醒词 → 回前台 + 通话页推上来（验 `DshFlutterEngine` 注册行 + `openCall` 注入 + 会话绑定）。
+     实测电脑喇叭放「肥鱼」「你好肥鱼」多轮均不触发——与 fix 线结论一致（`VOICE_RECOGNITION` 自带
+     AEC / 声学条件）。
+  7. 锁屏命中 → 亮屏 + 通话页过 keyguard（`bringToFront` + setCallActive 的 showWhenLocked 链；需先有命中）。
+  8. 通话进行中命中 → 不另开一通、不打断（`openChatCall` 的 host.call 分支只做 reexpand）。
+  9. 外放长句不自触发（回声自唤；`VOICE_RECOGNITION` 的 AEC 声称兜住，未测）。
+  10. 连续挂 8 小时耗电曲线（§6.1 第 2 条，soak 由人跑）。
+  **Xperia（Android 14）**：安装随运行环境的构建（包内 `assets/runtime/manifest.json`、kernel 含
+  `WakeSection`，均已核对）；UI 验证待解锁后按同上清单走。
 - **D-WAKE-2（唤醒声纹闸，暂缓）**：fix 线 `_isKnownVoice`（命中取最近 1.5 s 缓冲送 CAM++ 判
   是否录过的人，`voiceprintWake` 开关 + WAKE 闸更严阈值）。依赖声纹模块（MIC-97/98 的
   `dsh/voiceprint` 通道、`voiceprint_store`）与参数面（MIC-102 的 `CallSettings` 字段），三者
@@ -99,4 +114,10 @@
 - **B 区**（全部 `fork(wake)` 打标，登记 §1 行 06）：引擎注册行（`.also{}` 新位）、Manifest 权限 +
   service、`app.dart` navigatorKey + 组合根注入、`voice_settings_page.dart` 一行、pubspec 两行、
   l10n parts +17 键×2 语言。
-- **真机**：见 D-WAKE-1——静态半已过（APK 资产哈希、编译 manifest、双机安装），运行时半待解锁设备。
+- **真机**：见 D-WAKE-1——Pixel 4 / Android 13 运行时验证已过（服务/采集/后台/关闭/R9 五条），
+  命中链四条与 8 小时耗电待真人；Xperia / Android 14 安装 + 包内核对已过。
+- **构建注意（2026-11-29 实测）**：直接 `flutter build apk --debug` 的包**不带** `assets/runtime`，
+  启动即进「运行环境包不完整」向导（manifest 缺失）。正确做法：`runtime/out/<abi>/` 就位后走
+  `tooling/build-apk.sh --debug`（gradle sourceSets 无条件收 `runtime/out`，debug 只是跳过 release
+  预检）；本次复用 MIC-98 工作区已建的 `runtime/out`（149 MB，`check_runtime_bundle.py arm64` 通过），
+  产物 348 MB，`versionCode` 按构建分钟递增（11291941）才能盖过并行线的安装。
