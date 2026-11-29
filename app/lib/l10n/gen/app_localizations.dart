@@ -39012,6 +39012,204 @@ abstract class L10n {
   /// **'严格'**
   String get wakeSensitivityStrict;
 
+  /// No description provided for @speechVoiceprintGateTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'声纹门控'**
+  String get speechVoiceprintGateTitle;
+
+  /// No description provided for @speechVoiceprintGateFooter.
+  ///
+  /// In zh, this message translates to:
+  /// **'只认录入过的声音：本人开口能打断，旁人的声音按下面的开关处理。总开关关掉时通话完全不经过声纹判定（与没有这层时一致）。状态里的「最高分」是这通里最像本人一次的程度，「门槛」是现在要求的最小值——没打断时先对照这两个数。'**
+  String get speechVoiceprintGateFooter;
+
+  /// No description provided for @speechVoiceprintGateEnabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用声纹门控'**
+  String get speechVoiceprintGateEnabled;
+
+  /// No description provided for @speechVoiceprintGateEnabledHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'关掉后所有声音都能打断（上游行为）'**
+  String get speechVoiceprintGateEnabledHint;
+
+  /// No description provided for @speechVoiceprintGateOthers.
+  ///
+  /// In zh, this message translates to:
+  /// **'他人也能打断'**
+  String get speechVoiceprintGateOthers;
+
+  /// No description provided for @speechVoiceprintGateOthersHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'关掉后只有录入过的人开口才会打断'**
+  String get speechVoiceprintGateOthersHint;
+
+  /// No description provided for @speechVoiceprintGateLevel.
+  ///
+  /// In zh, this message translates to:
+  /// **'判定门槛'**
+  String get speechVoiceprintGateLevel;
+
+  /// No description provided for @speechVoiceprintGateLevelHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'叫不应就调宽松，老把旁人当本人就调严格'**
+  String get speechVoiceprintGateLevelHint;
+
+  /// No description provided for @speechVoiceprintGateLevelLoose.
+  ///
+  /// In zh, this message translates to:
+  /// **'宽松'**
+  String get speechVoiceprintGateLevelLoose;
+
+  /// No description provided for @speechVoiceprintGateLevelNormal.
+  ///
+  /// In zh, this message translates to:
+  /// **'标准'**
+  String get speechVoiceprintGateLevelNormal;
+
+  /// No description provided for @speechVoiceprintGateLevelStrict.
+  ///
+  /// In zh, this message translates to:
+  /// **'严格'**
+  String get speechVoiceprintGateLevelStrict;
+
+  /// No description provided for @speechVoiceprintGateLevelVeryStrict.
+  ///
+  /// In zh, this message translates to:
+  /// **'非常严格'**
+  String get speechVoiceprintGateLevelVeryStrict;
+
+  /// No description provided for @speechVoiceprintGateOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关闭：通话不经过声纹判定'**
+  String get speechVoiceprintGateOff;
+
+  /// No description provided for @speechVoiceprintGateOffHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开后只有录入过的人开口才能打断；旁人的声音按「他人也能打断」处理'**
+  String get speechVoiceprintGateOffHint;
+
+  /// No description provided for @speechVoiceprintGateNoProfiles.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没录入模板'**
+  String get speechVoiceprintGateNoProfiles;
+
+  /// No description provided for @speechVoiceprintGateNoProfilesHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'先添加一个声音——没有可比对的声音时门控不生效（点下面的「已录入的声音」）'**
+  String get speechVoiceprintGateNoProfilesHint;
+
+  /// No description provided for @speechVoiceprintGateLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型加载中…'**
+  String get speechVoiceprintGateLoading;
+
+  /// No description provided for @speechVoiceprintGateLoadingHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'第一次开启要加载 28MB 的模型（几秒），好了自动生效'**
+  String get speechVoiceprintGateLoadingHint;
+
+  /// No description provided for @speechVoiceprintGateBlocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台机器加载不了模型（通话照常）'**
+  String get speechVoiceprintGateBlocked;
+
+  /// No description provided for @speechVoiceprintGateUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'读不到声纹状态（通话照常）'**
+  String get speechVoiceprintGateUnavailable;
+
+  /// No description provided for @speechVoiceprintGateUnavailableHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台设备没有接上声纹通道；点一下重试，或看日志'**
+  String get speechVoiceprintGateUnavailableHint;
+
+  /// No description provided for @speechVoiceprintGateIdle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已生效：{count} 份模板，门槛 {accept}'**
+  String speechVoiceprintGateIdle(String count, String accept);
+
+  /// No description provided for @speechVoiceprintGateIdleHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有判定记录；下一次通话后这里会写明为什么拦/没拦。点一下刷新'**
+  String get speechVoiceprintGateIdleHint;
+
+  /// No description provided for @speechVoiceprintGateInCall.
+  ///
+  /// In zh, this message translates to:
+  /// **'通话中：判定 {judged} 次，最高 {best}'**
+  String speechVoiceprintGateInCall(String judged, String best);
+
+  /// No description provided for @speechVoiceprintGateInCallHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'数字是实时的；点一下刷新'**
+  String get speechVoiceprintGateInCallHint;
+
+  /// No description provided for @speechVoiceprintGateNoAudio.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次通话没收到人声窗口'**
+  String get speechVoiceprintGateNoAudio;
+
+  /// No description provided for @speechVoiceprintGateNoAudioHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'麦克风没给数据，或那通没放音——不是分数问题'**
+  String get speechVoiceprintGateNoAudioHint;
+
+  /// No description provided for @speechVoiceprintGateAllSilent.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次收到 {judged} 段音频，但都判成没人说话'**
+  String speechVoiceprintGateAllSilent(String judged);
+
+  /// No description provided for @speechVoiceprintGateAllSilentHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'太小声或环境太吵；靠近一点，或在「通话增强」里调大麦克风增益'**
+  String get speechVoiceprintGateAllSilentHint;
+
+  /// No description provided for @speechVoiceprintGateLow.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次判定 {judged} 次，最高 {best}，门槛 {accept} —— 分数不够'**
+  String speechVoiceprintGateLow(String judged, String best, String accept);
+
+  /// No description provided for @speechVoiceprintGateLowHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'把门槛调宽松，或在安静环境重录一份（越像分数越高）'**
+  String get speechVoiceprintGateLowHint;
+
+  /// No description provided for @speechVoiceprintGatePass.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次判定 {judged} 次，最高 {best} ≥ 门槛 {accept} —— 分数够过'**
+  String speechVoiceprintGatePass(String judged, String best, String accept);
+
+  /// No description provided for @speechVoiceprintGatePassHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'没打断的话看「插话打断」和「他人也能打断」两个开关'**
+  String get speechVoiceprintGatePassHint;
+
   /// The star prompt's first line. hours is the whole hours of use so far, rounded down; 0 is half an hour (the first ask comes after 30 minutes). The word joiner keeps the ~ on the line of the word before it.
   ///
   /// In zh, this message translates to:

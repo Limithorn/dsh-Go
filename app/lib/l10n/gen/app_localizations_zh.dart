@@ -21201,6 +21201,116 @@ class L10nZh extends L10n {
   String get wakeSensitivityStrict => '严格';
 
   @override
+  String get speechVoiceprintGateTitle => '声纹门控';
+
+  @override
+  String get speechVoiceprintGateFooter =>
+      '只认录入过的声音：本人开口能打断，旁人的声音按下面的开关处理。总开关关掉时通话完全不经过声纹判定（与没有这层时一致）。状态里的「最高分」是这通里最像本人一次的程度，「门槛」是现在要求的最小值——没打断时先对照这两个数。';
+
+  @override
+  String get speechVoiceprintGateEnabled => '启用声纹门控';
+
+  @override
+  String get speechVoiceprintGateEnabledHint => '关掉后所有声音都能打断（上游行为）';
+
+  @override
+  String get speechVoiceprintGateOthers => '他人也能打断';
+
+  @override
+  String get speechVoiceprintGateOthersHint => '关掉后只有录入过的人开口才会打断';
+
+  @override
+  String get speechVoiceprintGateLevel => '判定门槛';
+
+  @override
+  String get speechVoiceprintGateLevelHint => '叫不应就调宽松，老把旁人当本人就调严格';
+
+  @override
+  String get speechVoiceprintGateLevelLoose => '宽松';
+
+  @override
+  String get speechVoiceprintGateLevelNormal => '标准';
+
+  @override
+  String get speechVoiceprintGateLevelStrict => '严格';
+
+  @override
+  String get speechVoiceprintGateLevelVeryStrict => '非常严格';
+
+  @override
+  String get speechVoiceprintGateOff => '已关闭：通话不经过声纹判定';
+
+  @override
+  String get speechVoiceprintGateOffHint => '打开后只有录入过的人开口才能打断；旁人的声音按「他人也能打断」处理';
+
+  @override
+  String get speechVoiceprintGateNoProfiles => '还没录入模板';
+
+  @override
+  String get speechVoiceprintGateNoProfilesHint => '先添加一个声音——没有可比对的声音时门控不生效（点下面的「已录入的声音」）';
+
+  @override
+  String get speechVoiceprintGateLoading => '模型加载中…';
+
+  @override
+  String get speechVoiceprintGateLoadingHint => '第一次开启要加载 28MB 的模型（几秒），好了自动生效';
+
+  @override
+  String get speechVoiceprintGateBlocked => '这台机器加载不了模型（通话照常）';
+
+  @override
+  String get speechVoiceprintGateUnavailable => '读不到声纹状态（通话照常）';
+
+  @override
+  String get speechVoiceprintGateUnavailableHint => '这台设备没有接上声纹通道；点一下重试，或看日志';
+
+  @override
+  String speechVoiceprintGateIdle(String count, String accept) {
+    return '已生效：$count 份模板，门槛 $accept';
+  }
+
+  @override
+  String get speechVoiceprintGateIdleHint => '还没有判定记录；下一次通话后这里会写明为什么拦/没拦。点一下刷新';
+
+  @override
+  String speechVoiceprintGateInCall(String judged, String best) {
+    return '通话中：判定 $judged 次，最高 $best';
+  }
+
+  @override
+  String get speechVoiceprintGateInCallHint => '数字是实时的；点一下刷新';
+
+  @override
+  String get speechVoiceprintGateNoAudio => '上次通话没收到人声窗口';
+
+  @override
+  String get speechVoiceprintGateNoAudioHint => '麦克风没给数据，或那通没放音——不是分数问题';
+
+  @override
+  String speechVoiceprintGateAllSilent(String judged) {
+    return '上次收到 $judged 段音频，但都判成没人说话';
+  }
+
+  @override
+  String get speechVoiceprintGateAllSilentHint => '太小声或环境太吵；靠近一点，或在「通话增强」里调大麦克风增益';
+
+  @override
+  String speechVoiceprintGateLow(String judged, String best, String accept) {
+    return '上次判定 $judged 次，最高 $best，门槛 $accept —— 分数不够';
+  }
+
+  @override
+  String get speechVoiceprintGateLowHint => '把门槛调宽松，或在安静环境重录一份（越像分数越高）';
+
+  @override
+  String speechVoiceprintGatePass(String judged, String best, String accept) {
+    return '上次判定 $judged 次，最高 $best ≥ 门槛 $accept —— 分数够过';
+  }
+
+  @override
+  String get speechVoiceprintGatePassHint => '没打断的话看「插话打断」和「他人也能打断」两个开关';
+
+  @override
   String starPromptTitle(int hours) {
     String _temp0 = intl.Intl.pluralLogic(
       hours,

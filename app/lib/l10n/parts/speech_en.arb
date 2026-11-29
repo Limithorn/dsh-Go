@@ -344,5 +344,91 @@
   "wakeSensitivityHint": "How close it must be to count as calling it. Raise it if it wakes too easily, lower it if it does not hear you",
   "wakeSensitivitySensitive": "Sensitive",
   "wakeSensitivityNormal": "Normal",
-  "wakeSensitivityStrict": "Strict"
+  "wakeSensitivityStrict": "Strict",
+  "speechVoiceprintGateTitle": "Voiceprint gate",
+  "speechVoiceprintGateFooter": "Only voices you have recorded count: you can interrupt, others follow the switch below. With the master off a call never goes through voiceprint at all (same as if this layer did not exist). The \"best\" score is how much the closest moment resembled you; the threshold is what is required now — compare the two when nothing interrupted.",
+  "speechVoiceprintGateEnabled": "Enable the voiceprint gate",
+  "speechVoiceprintGateEnabledHint": "Off lets every voice interrupt (upstream behaviour)",
+  "speechVoiceprintGateOthers": "Let others interrupt",
+  "speechVoiceprintGateOthersHint": "Off means only voices you recorded can interrupt",
+  "speechVoiceprintGateLevel": "Judging threshold",
+  "speechVoiceprintGateLevelHint": "Does not answer you: loosen. Mistakes others for you: tighten",
+  "speechVoiceprintGateLevelLoose": "Loose",
+  "speechVoiceprintGateLevelNormal": "Normal",
+  "speechVoiceprintGateLevelStrict": "Strict",
+  "speechVoiceprintGateLevelVeryStrict": "Very strict",
+  "speechVoiceprintGateOff": "Off: calls skip the voiceprint gate",
+  "speechVoiceprintGateOffHint": "When on, only recorded voices interrupt; other voices follow \"Let others interrupt\"",
+  "speechVoiceprintGateNoProfiles": "No voice recorded yet",
+  "speechVoiceprintGateNoProfilesHint": "Add a voice first — without something to compare against the gate does nothing (tap \"Recorded voices\" below)",
+  "speechVoiceprintGateLoading": "Model loading…",
+  "speechVoiceprintGateLoadingHint": "The first switch-on loads a 28 MB model (a few seconds); it takes effect by itself",
+  "speechVoiceprintGateBlocked": "This phone cannot load the model (calls work as usual)",
+  "speechVoiceprintGateUnavailable": "Voiceprint status is unavailable (calls work as usual)",
+  "speechVoiceprintGateUnavailableHint": "No voiceprint channel on this device; tap to retry or check the log",
+  "speechVoiceprintGateIdle": "Active: {count} profiles, threshold {accept}",
+  "speechVoiceprintGateIdleHint": "No judging yet; after the next call this line says why it blocked or not. Tap to refresh",
+  "speechVoiceprintGateInCall": "In a call: judged {judged} times, best {best}",
+  "speechVoiceprintGateInCallHint": "Live numbers; tap to refresh",
+  "speechVoiceprintGateNoAudio": "Last call received no voice windows",
+  "speechVoiceprintGateNoAudioHint": "The microphone gave no data, or nothing played in that call — not a score problem",
+  "speechVoiceprintGateAllSilent": "Last call received {judged} windows, all judged as no speech",
+  "speechVoiceprintGateAllSilentHint": "Too quiet or too noisy; get closer, or raise the mic gain under \"Call enhancement\"",
+  "speechVoiceprintGateLow": "Last call judged {judged} times, best {best}, threshold {accept} — score too low",
+  "speechVoiceprintGateLowHint": "Loosen the threshold, or record again in a quiet room (closer = higher score)",
+  "speechVoiceprintGatePass": "Last call judged {judged} times, best {best} ≥ threshold {accept} — score passed",
+  "speechVoiceprintGatePassHint": "If nothing interrupted, check the \"Barge in\" and \"Let others interrupt\" switches",
+  "@speechVoiceprintGateIdle": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "accept": {
+        "type": "String"
+      }
+    }
+  },
+  "@speechVoiceprintGateInCall": {
+    "placeholders": {
+      "judged": {
+        "type": "String"
+      },
+      "best": {
+        "type": "String"
+      }
+    }
+  },
+  "@speechVoiceprintGateAllSilent": {
+    "placeholders": {
+      "judged": {
+        "type": "String"
+      }
+    }
+  },
+  "@speechVoiceprintGateLow": {
+    "placeholders": {
+      "judged": {
+        "type": "String"
+      },
+      "best": {
+        "type": "String"
+      },
+      "accept": {
+        "type": "String"
+      }
+    }
+  },
+  "@speechVoiceprintGatePass": {
+    "placeholders": {
+      "judged": {
+        "type": "String"
+      },
+      "best": {
+        "type": "String"
+      },
+      "accept": {
+        "type": "String"
+      }
+    }
+  }
 }

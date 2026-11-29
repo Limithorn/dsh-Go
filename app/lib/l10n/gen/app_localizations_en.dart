@@ -22412,6 +22412,125 @@ class L10nEn extends L10n {
   String get wakeSensitivityStrict => 'Strict';
 
   @override
+  String get speechVoiceprintGateTitle => 'Voiceprint gate';
+
+  @override
+  String get speechVoiceprintGateFooter =>
+      'Only voices you have recorded count: you can interrupt, others follow the switch below. With the master off a call never goes through voiceprint at all (same as if this layer did not exist). The \"best\" score is how much the closest moment resembled you; the threshold is what is required now — compare the two when nothing interrupted.';
+
+  @override
+  String get speechVoiceprintGateEnabled => 'Enable the voiceprint gate';
+
+  @override
+  String get speechVoiceprintGateEnabledHint => 'Off lets every voice interrupt (upstream behaviour)';
+
+  @override
+  String get speechVoiceprintGateOthers => 'Let others interrupt';
+
+  @override
+  String get speechVoiceprintGateOthersHint => 'Off means only voices you recorded can interrupt';
+
+  @override
+  String get speechVoiceprintGateLevel => 'Judging threshold';
+
+  @override
+  String get speechVoiceprintGateLevelHint => 'Does not answer you: loosen. Mistakes others for you: tighten';
+
+  @override
+  String get speechVoiceprintGateLevelLoose => 'Loose';
+
+  @override
+  String get speechVoiceprintGateLevelNormal => 'Normal';
+
+  @override
+  String get speechVoiceprintGateLevelStrict => 'Strict';
+
+  @override
+  String get speechVoiceprintGateLevelVeryStrict => 'Very strict';
+
+  @override
+  String get speechVoiceprintGateOff => 'Off: calls skip the voiceprint gate';
+
+  @override
+  String get speechVoiceprintGateOffHint =>
+      'When on, only recorded voices interrupt; other voices follow \"Let others interrupt\"';
+
+  @override
+  String get speechVoiceprintGateNoProfiles => 'No voice recorded yet';
+
+  @override
+  String get speechVoiceprintGateNoProfilesHint =>
+      'Add a voice first — without something to compare against the gate does nothing (tap \"Recorded voices\" below)';
+
+  @override
+  String get speechVoiceprintGateLoading => 'Model loading…';
+
+  @override
+  String get speechVoiceprintGateLoadingHint =>
+      'The first switch-on loads a 28 MB model (a few seconds); it takes effect by itself';
+
+  @override
+  String get speechVoiceprintGateBlocked => 'This phone cannot load the model (calls work as usual)';
+
+  @override
+  String get speechVoiceprintGateUnavailable => 'Voiceprint status is unavailable (calls work as usual)';
+
+  @override
+  String get speechVoiceprintGateUnavailableHint =>
+      'No voiceprint channel on this device; tap to retry or check the log';
+
+  @override
+  String speechVoiceprintGateIdle(String count, String accept) {
+    return 'Active: $count profiles, threshold $accept';
+  }
+
+  @override
+  String get speechVoiceprintGateIdleHint =>
+      'No judging yet; after the next call this line says why it blocked or not. Tap to refresh';
+
+  @override
+  String speechVoiceprintGateInCall(String judged, String best) {
+    return 'In a call: judged $judged times, best $best';
+  }
+
+  @override
+  String get speechVoiceprintGateInCallHint => 'Live numbers; tap to refresh';
+
+  @override
+  String get speechVoiceprintGateNoAudio => 'Last call received no voice windows';
+
+  @override
+  String get speechVoiceprintGateNoAudioHint =>
+      'The microphone gave no data, or nothing played in that call — not a score problem';
+
+  @override
+  String speechVoiceprintGateAllSilent(String judged) {
+    return 'Last call received $judged windows, all judged as no speech';
+  }
+
+  @override
+  String get speechVoiceprintGateAllSilentHint =>
+      'Too quiet or too noisy; get closer, or raise the mic gain under \"Call enhancement\"';
+
+  @override
+  String speechVoiceprintGateLow(String judged, String best, String accept) {
+    return 'Last call judged $judged times, best $best, threshold $accept — score too low';
+  }
+
+  @override
+  String get speechVoiceprintGateLowHint =>
+      'Loosen the threshold, or record again in a quiet room (closer = higher score)';
+
+  @override
+  String speechVoiceprintGatePass(String judged, String best, String accept) {
+    return 'Last call judged $judged times, best $best ≥ threshold $accept — score passed';
+  }
+
+  @override
+  String get speechVoiceprintGatePassHint =>
+      'If nothing interrupted, check the \"Barge in\" and \"Let others interrupt\" switches';
+
+  @override
   String starPromptTitle(int hours) {
     String _temp0 = intl.Intl.pluralLogic(
       hours,

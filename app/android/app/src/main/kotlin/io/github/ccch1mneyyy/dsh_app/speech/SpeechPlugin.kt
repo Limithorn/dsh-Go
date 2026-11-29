@@ -370,6 +370,8 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
         val c = capture
         capture = null
         c?.stop()
+        // fork(voiceprint): 通话结束只关「在通话中」标记；本通判定统计留着给设置页看。
+        Voiceprint.endCall()
         if (c != null) {
             keepScreenOn(false)
             Log.i("SoftwareAec", "call end ${SoftwareAec.report()}")

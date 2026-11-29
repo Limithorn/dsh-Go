@@ -40,6 +40,9 @@ import '../speech/speech_out.dart';
 import '../speech/speech_settings.dart';
 import '../speech/voice_enhance_settings.dart';
 import '../speech/voice_cloud.dart';
+import '../speech/voiceprint_push.dart';
+import '../speech/voiceprint_settings.dart';
+import '../speech/voiceprint_store.dart';
 import '../state/app_notes.dart';
 import '../state/call_surface_state.dart';
 import '../state/notify_state.dart' show callChatProvider;
@@ -128,7 +131,14 @@ class VoiceCallHost extends ChangeNotifier {
       container.listen(voiceSettingsProvider, (_, _) => unawaited(made.refreshRecognizer())),
       container.listen(cloudAsrProvider, (_, _) => unawaited(made.refreshRecognizer())),
       container.listen(callSettingsProvider.select((s) => s.pause), (_, pause) => made.setPause(pause)),
+      // fork(voiceprint): 通话中改声纹设置/白名单，立刻推给原生（门槛当场换）。
+      container.listen(voiceprintSettingsProvider, (_, _) => unawaited(_pushVoiceprint(container))),
+      container.listen(voiceprintProfilesProvider, (_, _) => unawaited(_pushVoiceprint(container))),
     ];
+    // fork(voiceprint): 配置必须先于 callStart 落地——模型预热看 enabled，gate
+    // 建好时读的是同一份状态；模板在加密存储里，必须 await（读 .value 会把
+    // 加载中当成没有模板）。纯 Dart 设置，几十毫秒，不挡通话体验。
+    await _pushVoiceprint(container);
     notifyListeners();
     unawaited(made.start());
     _pageUp = true;
@@ -136,6 +146,21 @@ class VoiceCallHost extends ChangeNotifier {
       await push();
     } finally {
       pageDown();
+    }
+  }
+
+  /// fork(voiceprint): 把设置与白名单推给原生（dsh/voiceprint 的 configure）。
+  ///
+  /// 声纹是可选增强：读不到模板/通道异常都维持原状（多半是关，判定直通），
+  /// 不能因此让通话起不来。通话开始前 await 一次保证顺序，通话中设置或
+  /// 白名单变动再推（监听挂在 _subs 上）。
+  Future<void> _pushVoiceprint(ProviderContainer container) async {
+    try {
+      final settings = container.read(voiceprintSettingsProvider);
+      final profiles = await container.read(voiceprintProfilesProvider.future);
+      await pushVoiceprintConfig(settings: settings, profiles: profiles);
+    } catch (_) {
+      // 见上：维持原状，下一次开始前还会再推。
     }
   }
 

@@ -258,9 +258,61 @@ object Voiceprint {
     /** 判定音频的落盘目录（排查用）。空串就不写。 */
     var dumpDir: String = ""
 
+    /**
+     * 一通电话里的判定统计：回答「为什么没打断」——分不够，还是根本没收到。
+     *
+     * 判定只在播放期间发生，所以 `judged` 有数 = 收到过够响的人声窗口；
+     * `silent` 是被段内静默检测挡下的（收到了音频但判成没人说话）；
+     * `best` 只算真实人声窗口的最高分。三个数配合 `accept` 就能把
+     * 「没收到」「分不够」「分够了但没触发」分开。
+     */
+    class CallStats {
+        var judged = 0
+        var silent = 0
+        var best = -1f
+        var lastKind = "unknown"
+        var lastScore = -1f
+    }
+
+    private val stats = CallStats()
+
+    /** 这通电话里门控有没有就位（gateFor 建过 SpeakerGate 且通话还没结束）。 */
+    @Volatile private var inCall = false
+
+    /** 新的一通（新的 gate）：统计清零、标记在通话中。 */
+    fun beginCall() {
+        synchronized(stats) {
+            stats.judged = 0
+            stats.silent = 0
+            stats.best = -1f
+            stats.lastKind = "unknown"
+            stats.lastScore = -1f
+        }
+        inCall = true
+    }
+
+    /** 通话结束：统计留着给设置页/诊断页看「上次通话」。 */
+    fun endCall() {
+        inCall = false
+    }
+
+    private fun record(v: SpeakerGate.Verdict) {
+        synchronized(stats) {
+            stats.judged++
+            if (v.score < 0) {
+                stats.silent++
+            } else if (v.score > stats.best) {
+                stats.best = v.score
+            }
+            stats.lastKind = v.kind.name.lowercase()
+            stats.lastScore = v.score
+        }
+    }
+
     fun gateFor(inner: io.github.ccch1mneyyy.dsh_app.nativemedia.TurnGate): SpeakerGate? {
         val ex = embedder ?: return null
         if (blocked) return null
+        beginCall()
         return SpeakerGate(
             inner = inner,
             embedder = object : SpeakerGate.Embedder {
@@ -268,7 +320,10 @@ object Voiceprint {
                 override fun close() {} // 模型是共享的，不随这个 gate 关掉
             },
             profiles = SpeakerGate.ProfileSource { profiles.get() },
-            onVerdict = { v -> onVerdict?.invoke(v) },
+            onVerdict = { v ->
+                record(v)
+                onVerdict?.invoke(v)
+            },
         ).also { gate ->
             gate.configure(cutoffs())
             gate.dumpDir = dumpDir
@@ -323,5 +378,14 @@ object Voiceprint {
         "acceptWake" to Thresholds.accept(level, profiles.get().size, Thresholds.Gate.WAKE, bias),
         "acceptTurn" to Thresholds.accept(level, profiles.get().size, Thresholds.Gate.TURN, bias),
         "band" to Thresholds.BAND,
+        // 本通/上通的判定统计：「为什么没打断」靠这几个数分开——
+        // judged=0 没收到窗口；silent 多说明收到但判成没人说话；
+        // best 比 accept 低就是分数不够。
+        "inCall" to inCall,
+        "judged" to synchronized(stats) { stats.judged },
+        "silent" to synchronized(stats) { stats.silent },
+        "best" to synchronized(stats) { stats.best },
+        "lastKind" to synchronized(stats) { stats.lastKind },
+        "lastScore" to synchronized(stats) { stats.lastScore },
     )
 }

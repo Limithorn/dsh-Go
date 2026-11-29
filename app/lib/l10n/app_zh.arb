@@ -12608,6 +12608,92 @@
   "wakeSensitivitySensitive": "灵敏",
   "wakeSensitivityNormal": "标准",
   "wakeSensitivityStrict": "严格",
+  "speechVoiceprintGateTitle": "声纹门控",
+  "speechVoiceprintGateFooter": "只认录入过的声音：本人开口能打断，旁人的声音按下面的开关处理。总开关关掉时通话完全不经过声纹判定（与没有这层时一致）。状态里的「最高分」是这通里最像本人一次的程度，「门槛」是现在要求的最小值——没打断时先对照这两个数。",
+  "speechVoiceprintGateEnabled": "启用声纹门控",
+  "speechVoiceprintGateEnabledHint": "关掉后所有声音都能打断（上游行为）",
+  "speechVoiceprintGateOthers": "他人也能打断",
+  "speechVoiceprintGateOthersHint": "关掉后只有录入过的人开口才会打断",
+  "speechVoiceprintGateLevel": "判定门槛",
+  "speechVoiceprintGateLevelHint": "叫不应就调宽松，老把旁人当本人就调严格",
+  "speechVoiceprintGateLevelLoose": "宽松",
+  "speechVoiceprintGateLevelNormal": "标准",
+  "speechVoiceprintGateLevelStrict": "严格",
+  "speechVoiceprintGateLevelVeryStrict": "非常严格",
+  "speechVoiceprintGateOff": "已关闭：通话不经过声纹判定",
+  "speechVoiceprintGateOffHint": "打开后只有录入过的人开口才能打断；旁人的声音按「他人也能打断」处理",
+  "speechVoiceprintGateNoProfiles": "还没录入模板",
+  "speechVoiceprintGateNoProfilesHint": "先添加一个声音——没有可比对的声音时门控不生效（点下面的「已录入的声音」）",
+  "speechVoiceprintGateLoading": "模型加载中…",
+  "speechVoiceprintGateLoadingHint": "第一次开启要加载 28MB 的模型（几秒），好了自动生效",
+  "speechVoiceprintGateBlocked": "这台机器加载不了模型（通话照常）",
+  "speechVoiceprintGateUnavailable": "读不到声纹状态（通话照常）",
+  "speechVoiceprintGateUnavailableHint": "这台设备没有接上声纹通道；点一下重试，或看日志",
+  "speechVoiceprintGateIdle": "已生效：{count} 份模板，门槛 {accept}",
+  "@speechVoiceprintGateIdle": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "accept": {
+        "type": "String"
+      }
+    }
+  },
+  "speechVoiceprintGateIdleHint": "还没有判定记录；下一次通话后这里会写明为什么拦/没拦。点一下刷新",
+  "speechVoiceprintGateInCall": "通话中：判定 {judged} 次，最高 {best}",
+  "@speechVoiceprintGateInCall": {
+    "placeholders": {
+      "judged": {
+        "type": "String"
+      },
+      "best": {
+        "type": "String"
+      }
+    }
+  },
+  "speechVoiceprintGateInCallHint": "数字是实时的；点一下刷新",
+  "speechVoiceprintGateNoAudio": "上次通话没收到人声窗口",
+  "speechVoiceprintGateNoAudioHint": "麦克风没给数据，或那通没放音——不是分数问题",
+  "speechVoiceprintGateAllSilent": "上次收到 {judged} 段音频，但都判成没人说话",
+  "@speechVoiceprintGateAllSilent": {
+    "placeholders": {
+      "judged": {
+        "type": "String"
+      }
+    }
+  },
+  "speechVoiceprintGateAllSilentHint": "太小声或环境太吵；靠近一点，或在「通话增强」里调大麦克风增益",
+  "speechVoiceprintGateLow": "上次判定 {judged} 次，最高 {best}，门槛 {accept} —— 分数不够",
+  "@speechVoiceprintGateLow": {
+    "placeholders": {
+      "judged": {
+        "type": "String"
+      },
+      "best": {
+        "type": "String"
+      },
+      "accept": {
+        "type": "String"
+      }
+    }
+  },
+  "speechVoiceprintGateLowHint": "把门槛调宽松，或在安静环境重录一份（越像分数越高）",
+  "speechVoiceprintGatePass": "上次判定 {judged} 次，最高 {best} ≥ 门槛 {accept} —— 分数够过",
+  "@speechVoiceprintGatePass": {
+    "placeholders": {
+      "judged": {
+        "type": "String"
+      },
+      "best": {
+        "type": "String"
+      },
+      "accept": {
+        "type": "String"
+      }
+    }
+  },
+  "speechVoiceprintGatePassHint": "没打断的话看「插话打断」和「他人也能打断」两个开关",
   "starPromptTitle": "{hours, plural, =0{本鱼已经在 DSH Go 里陪你半个小时啦⁠~} =1{本鱼已经在 DSH Go 里陪你一个小时啦⁠~} other{本鱼已经在 DSH Go 里陪你 {hours} 个小时啦⁠~}}",
   "@starPromptTitle": {
     "description": "The star prompt's first line. hours is the whole hours of use so far, rounded down; 0 is half an hour (the first ask comes after 30 minutes). The word joiner keeps the ~ on the line of the word before it.",
