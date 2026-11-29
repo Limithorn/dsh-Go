@@ -79,4 +79,54 @@ class SoftwareAecTest {
         }
         return out
     }
+    @Test
+    fun doesNotZeroTheFirstFrame() {
+        SoftwareAec.setEnabled(true)
+        SoftwareAec.begin()
+        try {
+            val rnd = Random(7)
+            val ref = ShortArray(FRAME) { (rnd.nextInt(16001) - 8000).toShort() }
+            SoftwareAec.feedPlayback(16000, bytes(ref))
+            val mic = ShortArray(FRAME) { (ref[it] * 0.4).toInt().toShort() }
+            SoftwareAec.processCapture(mic)
+            assertTrue("first frame was zeroed", mic.any { it.toInt() != 0 })
+            assertTrue("gain after one frame = ${SoftwareAec.report()["gainDb"]}",
+                (SoftwareAec.report()["gainDb"] as Double).isFinite())
+        } finally {
+            SoftwareAec.end()
+        }
+    }
+
+    @Test
+    fun staysFiniteOverALongCall() {
+        val random = Random(20261129)
+        val allRef = ArrayList<Short>()
+        SoftwareAec.setEnabled(true)
+        SoftwareAec.begin()
+        var report: Map<String, Any?>
+        var lastMicPower = 0.0
+        try {
+            for (f in 0 until 1200) { // 24 s, the device diverged within this window
+                val ref = ShortArray(FRAME) { (random.nextInt(16001) - 8000).toShort() }
+                allRef.addAll(ref.asIterable())
+                SoftwareAec.feedPlayback(16000, bytes(ref))
+                val mic = ShortArray(FRAME) { i ->
+                    val at = f * FRAME + i - DELAY
+                    val echo = if (at >= 0) (allRef[at] * 0.45).toInt() else 0
+                    (echo + random.nextInt(201) - 100).toShort() // near-end noise that must survive
+                }
+                SoftwareAec.processCapture(mic)
+                if (f >= 1100) {
+                    for (i in mic.indices) lastMicPower += mic[i].toDouble() * mic[i]
+                }
+            }
+            report = SoftwareAec.report()
+        } finally {
+            SoftwareAec.end()
+        }
+        val gain = report["gainDb"] as Double
+        assertTrue("gainDb=$gain (NaN means the filter blew up)", gain.isFinite())
+        assertTrue("frames ${report["frames"]}", (report["frames"] as Long) > 1000)
+        assertTrue("mic died: no near-end noise survived", lastMicPower > 0.0)
+    }
 }

@@ -24,7 +24,7 @@ private class NlmsFilter(
     private val w = FloatArray(taps)
     private val x = FloatArray(taps)
     private var xPos = 0
-    private var windowPower = 0f
+    private var windowPower = 0.0
 
     /** 最近一次双工判据：采集与参考的归一化相关。越低越可能是近端在说话。 */
     @Volatile var lastCorrelation = 0f
@@ -37,47 +37,52 @@ private class NlmsFilter(
     @Volatile var frames = 0L
         private set
 
-    private var before = 0f
-    private var after = 0f
+    private var before = 0.0
+    private var after = 0.0
 
     fun reset() {
         w.fill(0f)
         x.fill(0f)
         xPos = 0
-        windowPower = 0f
+        windowPower = 0.0
         lastCorrelation = 0f
         gainDb = 0f
         frames = 0
-        before = 0f
-        after = 0f
+        before = 0.0
+        after = 0.0
     }
 
     fun run(mic: ShortArray, ref: ShortArray) {
         val n = min(mic.size, ref.size)
         if (n <= 0) return
 
-        var micPower = 0f
-        var refPower = 0f
-        var cross = 0f
+        var micPower = 0.0
+        var refPower = 0.0
+        var cross = 0.0
         for (i in 0 until n) {
-            val d = mic[i] / 32768f
-            val r = ref[i] / 32768f
+            val d = mic[i] / 32768.0
+            val r = ref[i] / 32768.0
             micPower += d * d
             refPower += r * r
             cross += d * r
         }
-        lastCorrelation = (cross / sqrt(micPower * refPower + 1e-9f)).coerceIn(0f, 1f)
+        lastCorrelation = if (micPower > MIN_POWER && refPower > MIN_POWER) {
+            (cross / sqrt(micPower * refPower)).toFloat().coerceIn(-1f, 1f)
+        } else {
+            0f
+        }
+        if (!micPower.isFinite() || !refPower.isFinite() || refPower <= MIN_POWER) return
 
-        val step = if (lastCorrelation >= DOUBLE_TALK_CORR) mu else mu * QUIET_STEP
-        val norm = step / (windowPower + EPS)
-
-        var outPower = 0f
+        val step = (if (lastCorrelation >= DOUBLE_TALK_CORR) mu else mu * QUIET_STEP).toDouble()
+        val out = ShortArray(n)
+        var outPower = 0.0
         for (i in 0 until n) {
             // 逐采样推进参考：mic[i] 必须和 ref[i] 及其过去对齐，不能先
             // 把整帧写进延迟线再用帧末状态去减整帧（那样每帧只剩一个值）。
-            val r = ref[i] / 32768f
+            val r = (ref[i] / 32768.0).toFloat()
             val old = x[xPos]
-            windowPower += r * r - old * old
+            windowPower += r.toDouble() * r - old.toDouble() * old
+            if (!windowPower.isFinite() || windowPower < 0.0) windowPower = 0.0
             x[xPos] = r
             xPos++
             if (xPos == taps) xPos = 0
@@ -92,35 +97,51 @@ private class NlmsFilter(
                 if (p < 0) p = taps - 1
                 k++
             }
-            val d = mic[i] / 32768f
-            val e = d - y
-            outPower += e * e
+            val d = (mic[i] / 32768.0).toFloat()
+            var e = d - y
+            if (!e.isFinite()) {
+                // 数值坏了就别把这一帧（以及后面的麦克风）毁掉：整帧直通，
+                // 滤波器清空重来。第一版就是在这里把 e 写成 NaN，采集帧被清零，
+                // 结果"不再自打断"其实是因为麦克风死了，人也插不进话。
+                reset()
+                return
+            }
+            // 前后都有界：e 超过满量程 4 倍只可能是发散，不是人声。
+            e = e.coerceIn(-4f, 4f)
+            outPower += e.toDouble() * e
 
+            // 分母必须是用当前窗口算的：窗口从 0 开始时固定用上一帧的
+            // power 会让第一步的步长上千倍，几百毫秒内就发散。
+            val norm = (step / (windowPower + EPS)).toFloat()
+            val delta = (norm * e).coerceIn(-8f, 8f)
             p = idx
             k = 0
-            val delta = norm * e
             while (k < taps) {
-                w[k] += delta * x[p]
+                val next = w[k] + delta * x[p]
+                w[k] = if (next.isFinite()) next.coerceIn(-8f, 8f) else 0f
                 p--
                 if (p < 0) p = taps - 1
                 k++
             }
-            mic[i] = (e * 32767f).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+            out[i] = (e * 32767f).toInt().coerceIn(-32768, 32767).toShort()
         }
 
+        out.copyInto(mic, 0, 0, n)
         val b = micPower / n
         val a = outPower / n
         before += SMOOTH * (b - before)
         after += SMOOTH * (a - after)
-        gainDb = (10f * log10((before + 1e-8f) / (after + 1e-8f))).coerceIn(-24f, 24f)
+        val gain = 10.0 * log10((before + 1e-9) / (after + 1e-9))
+        gainDb = if (gain.isFinite()) gain.coerceIn(-24.0, 24.0).toFloat() else 0f
         frames++
     }
 
     private companion object {
         const val DOUBLE_TALK_CORR = 0.35f
         const val QUIET_STEP = 0.15f
-        const val EPS = 1e-4f
-        const val SMOOTH = 0.08f
+        const val EPS = 1e-6
+        const val SMOOTH = 0.08
+        const val MIN_POWER = 1e-8
     }
 }
 

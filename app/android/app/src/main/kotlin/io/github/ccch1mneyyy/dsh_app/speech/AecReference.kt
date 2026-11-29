@@ -127,7 +127,14 @@ internal class AecReference(
             lag += step
         }
         if (bestScore >= MIN_CORR) {
-            delaySamples = bestLag
+            // 一次只走 60 ms：旁人说话引起的偶然峰能把搜索结果甩到几十毫秒外，
+            // 上一版真机上 delayMs 就在 35–368 ms 之间反复跳，滤波器根本来不及收敛。
+            val maxMove = RATE * 60 / 1000
+            delaySamples = when {
+                bestLag > delaySamples + maxMove -> delaySamples + maxMove
+                bestLag < delaySamples - maxMove -> delaySamples - maxMove
+                else -> bestLag
+            }
             lastCorrelation = bestScore.coerceAtMost(1.0).toFloat()
         } else {
             // 没找到可信峰：保留旧时延，但把置信度降下来给诊断看。
