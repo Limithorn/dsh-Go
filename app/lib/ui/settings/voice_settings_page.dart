@@ -22,6 +22,8 @@ import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'settings_widgets.dart';
 import 'voice_enhance_section.dart';
+// fork(voiceprint): 声纹录入入口页（语音重构 04，MIC-98）。
+import 'voiceprint_list_page.dart';
 
 String voiceModeLabel(L10n l10n, VoiceMode mode) => switch (mode) {
   VoiceMode.auto => l10n.voiceModeAuto,
@@ -254,6 +256,20 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> {
               subtitle: l10n.speechCallCueHint,
               value: call.cue,
               onChanged: (on) => unawaited(calls.edit((saved) => saved.copyWith(cue: on))),
+            ),
+          ],
+        ),
+        // fork(voiceprint): 声纹录入入口（语音重构 04，MIC-98）。四卡结构（语音设置
+        // 页改版，MIC-102）落地后由 voiceprint_section 接管这一行。
+        SettingsSection(
+          children: [
+            SettingsTile(
+              key: const ValueKey('speech-voiceprint-enroll'),
+              title: l10n.speechVoiceprintEntry,
+              subtitle: l10n.speechVoiceprintEntryHint,
+              onTap: () => unawaited(
+                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const VoiceprintListPage())),
+              ),
             ),
           ],
         ),

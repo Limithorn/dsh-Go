@@ -38532,6 +38532,384 @@ abstract class L10n {
   /// **'这个云端服务的地址不是 https，Key 不能这样发出去'**
   String get speechInsecure;
 
+  /// No description provided for @speechVoiceprintProfiles.
+  ///
+  /// In zh, this message translates to:
+  /// **'已录入的声音'**
+  String get speechVoiceprintProfiles;
+
+  /// No description provided for @speechVoiceprintListTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已录入的声音'**
+  String get speechVoiceprintListTitle;
+
+  /// No description provided for @speechVoiceprintAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加一个声音'**
+  String get speechVoiceprintAdd;
+
+  /// No description provided for @speechVoiceprintFull.
+  ///
+  /// In zh, this message translates to:
+  /// **'最多 5 个'**
+  String get speechVoiceprintFull;
+
+  /// No description provided for @speechVoiceprintFullHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'删掉一个才能再录'**
+  String get speechVoiceprintFullHint;
+
+  /// No description provided for @speechVoiceprintRecordedAt.
+  ///
+  /// In zh, this message translates to:
+  /// **'{date} 录入'**
+  String speechVoiceprintRecordedAt(String date);
+
+  /// No description provided for @speechVoiceprintRename.
+  ///
+  /// In zh, this message translates to:
+  /// **'改个备注'**
+  String get speechVoiceprintRename;
+
+  /// No description provided for @speechVoiceprintDelete.
+  ///
+  /// In zh, this message translates to:
+  /// **'删掉这个声音'**
+  String get speechVoiceprintDelete;
+
+  /// No description provided for @speechVoiceprintDeleteConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'删掉后就认不出这位了。确定吗？'**
+  String get speechVoiceprintDeleteConfirm;
+
+  /// No description provided for @speechVoiceprintEnrollTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'录入声音'**
+  String get speechVoiceprintEnrollTitle;
+
+  /// No description provided for @speechVoiceprintStepOne.
+  ///
+  /// In zh, this message translates to:
+  /// **'正常音量说点什么'**
+  String get speechVoiceprintStepOne;
+
+  /// No description provided for @speechVoiceprintStepTwo.
+  ///
+  /// In zh, this message translates to:
+  /// **'稍微远一点再说'**
+  String get speechVoiceprintStepTwo;
+
+  /// No description provided for @speechVoiceprintStepThree.
+  ///
+  /// In zh, this message translates to:
+  /// **'带点背景音再说'**
+  String get speechVoiceprintStepThree;
+
+  /// No description provided for @speechVoiceprintStepHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'不用念稿，像平时聊天那样就好'**
+  String get speechVoiceprintStepHint;
+
+  /// No description provided for @speechVoiceprintListening.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在听…'**
+  String get speechVoiceprintListening;
+
+  /// No description provided for @speechVoiceprintTooQuiet.
+  ///
+  /// In zh, this message translates to:
+  /// **'太小声了，靠近一点'**
+  String get speechVoiceprintTooQuiet;
+
+  /// No description provided for @speechVoiceprintTooNoisy.
+  ///
+  /// In zh, this message translates to:
+  /// **'有点吵，换个安静些的地方'**
+  String get speechVoiceprintTooNoisy;
+
+  /// No description provided for @speechVoiceprintTooShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'时长不够，再多说一会儿'**
+  String get speechVoiceprintTooShort;
+
+  /// No description provided for @speechVoiceprintGood.
+  ///
+  /// In zh, this message translates to:
+  /// **'刚好'**
+  String get speechVoiceprintGood;
+
+  /// No description provided for @speechVoiceprintNext.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一步'**
+  String get speechVoiceprintNext;
+
+  /// No description provided for @speechVoiceprintRetryThis.
+  ///
+  /// In zh, this message translates to:
+  /// **'重录这一段'**
+  String get speechVoiceprintRetryThis;
+
+  /// No description provided for @speechVoiceprintRetryThisHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'已经收下 {count} 段，还差 {left} 段'**
+  String speechVoiceprintRetryThisHint(int count, int left);
+
+  /// No description provided for @speechVoiceprintCancel.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get speechVoiceprintCancel;
+
+  /// No description provided for @speechVoiceprintSaving.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在比对…'**
+  String get speechVoiceprintSaving;
+
+  /// No description provided for @speechVoiceprintSelfCheckFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'这段和前后差别太大，重录一次吧'**
+  String get speechVoiceprintSelfCheckFailed;
+
+  /// No description provided for @speechVoiceprintSelfCheckFailedNum.
+  ///
+  /// In zh, this message translates to:
+  /// **'三段之间最不像的一条只有 {score}，低于 {need}。把最不像那遍重说一次'**
+  String speechVoiceprintSelfCheckFailedNum(String score, String need);
+
+  /// No description provided for @speechVoiceprintDuplicate.
+  ///
+  /// In zh, this message translates to:
+  /// **'这好像已经录过了'**
+  String get speechVoiceprintDuplicate;
+
+  /// No description provided for @speechVoiceprintDuplicateHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'和「{name}」很像。要覆盖那一条，还是取消？'**
+  String speechVoiceprintDuplicateHint(String name);
+
+  /// No description provided for @speechVoiceprintOverwrite.
+  ///
+  /// In zh, this message translates to:
+  /// **'覆盖'**
+  String get speechVoiceprintOverwrite;
+
+  /// No description provided for @speechVoiceprintUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台手机不支持声纹识别'**
+  String get speechVoiceprintUnsupported;
+
+  /// No description provided for @speechVoiceprintStart.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始录音'**
+  String get speechVoiceprintStart;
+
+  /// No description provided for @speechVoiceprintMeter.
+  ///
+  /// In zh, this message translates to:
+  /// **'实测：{ms} 秒 · 响度 {db} dB · 杂音 {noise}'**
+  String speechVoiceprintMeter(String ms, String db, String noise);
+
+  /// No description provided for @speechVoiceprintDiagnostics.
+  ///
+  /// In zh, this message translates to:
+  /// **'声纹诊断'**
+  String get speechVoiceprintDiagnostics;
+
+  /// No description provided for @speechVoiceprintDiagTry.
+  ///
+  /// In zh, this message translates to:
+  /// **'录一句试试'**
+  String get speechVoiceprintDiagTry;
+
+  /// No description provided for @speechVoiceprintDiagTryHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'点一下，说一句话，立刻告诉你这句被判成什么、多少分。不用打电话。'**
+  String get speechVoiceprintDiagTryHint;
+
+  /// No description provided for @speechVoiceprintDiagTryRecording.
+  ///
+  /// In zh, this message translates to:
+  /// **'录音中…请说话'**
+  String get speechVoiceprintDiagTryRecording;
+
+  /// No description provided for @speechVoiceprintDiagTryResult.
+  ///
+  /// In zh, this message translates to:
+  /// **'这句是 {verdict}'**
+  String speechVoiceprintDiagTryResult(String verdict);
+
+  /// No description provided for @speechVoiceprintDiagTryScore.
+  ///
+  /// In zh, this message translates to:
+  /// **'相似度 {score}（判自己人的线 {accept}，判旁人的线 {reject}）'**
+  String speechVoiceprintDiagTryScore(String score, String accept, String reject);
+
+  /// No description provided for @speechVoiceprintDiagSelfCheckRunning.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在比对…'**
+  String get speechVoiceprintDiagSelfCheckRunning;
+
+  /// No description provided for @speechVoiceprintDiagSelfMin.
+  ///
+  /// In zh, this message translates to:
+  /// **'{score}'**
+  String speechVoiceprintDiagSelfMin(String score);
+
+  /// No description provided for @speechVoiceprintDiagTryShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'说得太短，再来一次'**
+  String get speechVoiceprintDiagTryShort;
+
+  /// No description provided for @speechVoiceprintDiagTryFail.
+  ///
+  /// In zh, this message translates to:
+  /// **'这段算不出声纹，重说一次'**
+  String get speechVoiceprintDiagTryFail;
+
+  /// No description provided for @speechVoiceprintDiagNeedProfile.
+  ///
+  /// In zh, this message translates to:
+  /// **'先录一条声纹，再来试'**
+  String get speechVoiceprintDiagNeedProfile;
+
+  /// No description provided for @speechVoiceprintDiagListTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'每一次判定'**
+  String get speechVoiceprintDiagListTitle;
+
+  /// No description provided for @speechVoiceprintDiagOver.
+  ///
+  /// In zh, this message translates to:
+  /// **'插话时'**
+  String get speechVoiceprintDiagOver;
+
+  /// No description provided for @speechVoiceprintDiagYou.
+  ///
+  /// In zh, this message translates to:
+  /// **'自己人'**
+  String get speechVoiceprintDiagYou;
+
+  /// No description provided for @speechVoiceprintDiagOther.
+  ///
+  /// In zh, this message translates to:
+  /// **'旁人'**
+  String get speechVoiceprintDiagOther;
+
+  /// No description provided for @speechVoiceprintDiagUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'认不准'**
+  String get speechVoiceprintDiagUnknown;
+
+  /// No description provided for @speechVoiceprintDiagClear.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空记录'**
+  String get speechVoiceprintDiagClear;
+
+  /// No description provided for @speechVoiceprintSource.
+  ///
+  /// In zh, this message translates to:
+  /// **'用哪一路声音'**
+  String get speechVoiceprintSource;
+
+  /// No description provided for @speechVoiceprintSourceCall.
+  ///
+  /// In zh, this message translates to:
+  /// **'通话'**
+  String get speechVoiceprintSourceCall;
+
+  /// No description provided for @speechVoiceprintSourceWake.
+  ///
+  /// In zh, this message translates to:
+  /// **'唤醒'**
+  String get speechVoiceprintSourceWake;
+
+  /// No description provided for @speechVoiceprintSourceUnprocessed.
+  ///
+  /// In zh, this message translates to:
+  /// **'未处理'**
+  String get speechVoiceprintSourceUnprocessed;
+
+  /// No description provided for @speechVoiceprintSourceCallHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'通话里带降噪，录这份用来打断。想让叫名字也认得，再录一份「唤醒」'**
+  String get speechVoiceprintSourceCallHint;
+
+  /// No description provided for @speechVoiceprintSourceWakeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'唤醒时不降噪，录这份用来叫名字。要打断还需要一份「通话」'**
+  String get speechVoiceprintSourceWakeHint;
+
+  /// No description provided for @speechVoiceprintSourceUnprocessedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'规范上要求系统别处理这段信号。有的机器对第三方录音压得很低，这一路最可能拿到正常电平'**
+  String get speechVoiceprintSourceUnprocessedHint;
+
+  /// No description provided for @speechVoiceprintPlayClip.
+  ///
+  /// In zh, this message translates to:
+  /// **'回放当时的录音'**
+  String get speechVoiceprintPlayClip;
+
+  /// No description provided for @speechVoiceprintPlayable.
+  ///
+  /// In zh, this message translates to:
+  /// **'可回放'**
+  String get speechVoiceprintPlayable;
+
+  /// No description provided for @speechVoiceprintDiagRowHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'录一句，当场看这句被判成什么、分数多少'**
+  String get speechVoiceprintDiagRowHint;
+
+  /// No description provided for @speechVoiceprintEntry.
+  ///
+  /// In zh, this message translates to:
+  /// **'声纹录入'**
+  String get speechVoiceprintEntry;
+
+  /// No description provided for @speechVoiceprintEntryHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'录下你的声音；之后可以回放、改名或删掉'**
+  String get speechVoiceprintEntryHint;
+
+  /// No description provided for @speechVoiceprintInCall.
+  ///
+  /// In zh, this message translates to:
+  /// **'通话进行中，先挂断再录'**
+  String get speechVoiceprintInCall;
+
+  /// No description provided for @speechVoiceprintModelMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'声纹模型还没随包带上，录音和回放可用，但暂时算不出声纹'**
+  String get speechVoiceprintModelMissing;
+
   /// The star prompt's first line. hours is the whole hours of use so far, rounded down; 0 is half an hour (the first ask comes after 30 minutes). The word joiner keeps the ~ on the line of the word before it.
   ///
   /// In zh, this message translates to:

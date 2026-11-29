@@ -53,6 +53,9 @@ object DshFlutterEngine {
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.usage.UsagePlugin())
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionVoicePlugin())
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.speech.SpeechPlugin())
+            // fork(voiceprint): 声纹录入域的独立通道 dsh/voiceprint（R3，MIC-98）。
+            // 门控域方法（configure/embed/isKnown 等）由声纹门控任务并入同一 handler。
+            engine.plugins.add(io.github.ccch1mneyyy.dsh_app.speech.VoiceprintPlugin())
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionWidgetPlugin())
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionReminderPlugin())
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionMapPlugin())

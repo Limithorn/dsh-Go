@@ -20943,6 +20943,211 @@ class L10nZh extends L10n {
   String get speechInsecure => '这个云端服务的地址不是 https，Key 不能这样发出去';
 
   @override
+  String get speechVoiceprintProfiles => '已录入的声音';
+
+  @override
+  String get speechVoiceprintListTitle => '已录入的声音';
+
+  @override
+  String get speechVoiceprintAdd => '添加一个声音';
+
+  @override
+  String get speechVoiceprintFull => '最多 5 个';
+
+  @override
+  String get speechVoiceprintFullHint => '删掉一个才能再录';
+
+  @override
+  String speechVoiceprintRecordedAt(String date) {
+    return '$date 录入';
+  }
+
+  @override
+  String get speechVoiceprintRename => '改个备注';
+
+  @override
+  String get speechVoiceprintDelete => '删掉这个声音';
+
+  @override
+  String get speechVoiceprintDeleteConfirm => '删掉后就认不出这位了。确定吗？';
+
+  @override
+  String get speechVoiceprintEnrollTitle => '录入声音';
+
+  @override
+  String get speechVoiceprintStepOne => '正常音量说点什么';
+
+  @override
+  String get speechVoiceprintStepTwo => '稍微远一点再说';
+
+  @override
+  String get speechVoiceprintStepThree => '带点背景音再说';
+
+  @override
+  String get speechVoiceprintStepHint => '不用念稿，像平时聊天那样就好';
+
+  @override
+  String get speechVoiceprintListening => '正在听…';
+
+  @override
+  String get speechVoiceprintTooQuiet => '太小声了，靠近一点';
+
+  @override
+  String get speechVoiceprintTooNoisy => '有点吵，换个安静些的地方';
+
+  @override
+  String get speechVoiceprintTooShort => '时长不够，再多说一会儿';
+
+  @override
+  String get speechVoiceprintGood => '刚好';
+
+  @override
+  String get speechVoiceprintNext => '下一步';
+
+  @override
+  String get speechVoiceprintRetryThis => '重录这一段';
+
+  @override
+  String speechVoiceprintRetryThisHint(int count, int left) {
+    return '已经收下 $count 段，还差 $left 段';
+  }
+
+  @override
+  String get speechVoiceprintCancel => '取消';
+
+  @override
+  String get speechVoiceprintSaving => '正在比对…';
+
+  @override
+  String get speechVoiceprintSelfCheckFailed => '这段和前后差别太大，重录一次吧';
+
+  @override
+  String speechVoiceprintSelfCheckFailedNum(String score, String need) {
+    return '三段之间最不像的一条只有 $score，低于 $need。把最不像那遍重说一次';
+  }
+
+  @override
+  String get speechVoiceprintDuplicate => '这好像已经录过了';
+
+  @override
+  String speechVoiceprintDuplicateHint(String name) {
+    return '和「$name」很像。要覆盖那一条，还是取消？';
+  }
+
+  @override
+  String get speechVoiceprintOverwrite => '覆盖';
+
+  @override
+  String get speechVoiceprintUnsupported => '这台手机不支持声纹识别';
+
+  @override
+  String get speechVoiceprintStart => '开始录音';
+
+  @override
+  String speechVoiceprintMeter(String ms, String db, String noise) {
+    return '实测：$ms 秒 · 响度 $db dB · 杂音 $noise';
+  }
+
+  @override
+  String get speechVoiceprintDiagnostics => '声纹诊断';
+
+  @override
+  String get speechVoiceprintDiagTry => '录一句试试';
+
+  @override
+  String get speechVoiceprintDiagTryHint => '点一下，说一句话，立刻告诉你这句被判成什么、多少分。不用打电话。';
+
+  @override
+  String get speechVoiceprintDiagTryRecording => '录音中…请说话';
+
+  @override
+  String speechVoiceprintDiagTryResult(String verdict) {
+    return '这句是 $verdict';
+  }
+
+  @override
+  String speechVoiceprintDiagTryScore(String score, String accept, String reject) {
+    return '相似度 $score（判自己人的线 $accept，判旁人的线 $reject）';
+  }
+
+  @override
+  String get speechVoiceprintDiagSelfCheckRunning => '正在比对…';
+
+  @override
+  String speechVoiceprintDiagSelfMin(String score) {
+    return '$score';
+  }
+
+  @override
+  String get speechVoiceprintDiagTryShort => '说得太短，再来一次';
+
+  @override
+  String get speechVoiceprintDiagTryFail => '这段算不出声纹，重说一次';
+
+  @override
+  String get speechVoiceprintDiagNeedProfile => '先录一条声纹，再来试';
+
+  @override
+  String get speechVoiceprintDiagListTitle => '每一次判定';
+
+  @override
+  String get speechVoiceprintDiagOver => '插话时';
+
+  @override
+  String get speechVoiceprintDiagYou => '自己人';
+
+  @override
+  String get speechVoiceprintDiagOther => '旁人';
+
+  @override
+  String get speechVoiceprintDiagUnknown => '认不准';
+
+  @override
+  String get speechVoiceprintDiagClear => '清空记录';
+
+  @override
+  String get speechVoiceprintSource => '用哪一路声音';
+
+  @override
+  String get speechVoiceprintSourceCall => '通话';
+
+  @override
+  String get speechVoiceprintSourceWake => '唤醒';
+
+  @override
+  String get speechVoiceprintSourceUnprocessed => '未处理';
+
+  @override
+  String get speechVoiceprintSourceCallHint => '通话里带降噪，录这份用来打断。想让叫名字也认得，再录一份「唤醒」';
+
+  @override
+  String get speechVoiceprintSourceWakeHint => '唤醒时不降噪，录这份用来叫名字。要打断还需要一份「通话」';
+
+  @override
+  String get speechVoiceprintSourceUnprocessedHint => '规范上要求系统别处理这段信号。有的机器对第三方录音压得很低，这一路最可能拿到正常电平';
+
+  @override
+  String get speechVoiceprintPlayClip => '回放当时的录音';
+
+  @override
+  String get speechVoiceprintPlayable => '可回放';
+
+  @override
+  String get speechVoiceprintDiagRowHint => '录一句，当场看这句被判成什么、分数多少';
+
+  @override
+  String get speechVoiceprintEntry => '声纹录入';
+
+  @override
+  String get speechVoiceprintEntryHint => '录下你的声音；之后可以回放、改名或删掉';
+
+  @override
+  String get speechVoiceprintInCall => '通话进行中，先挂断再录';
+
+  @override
+  String get speechVoiceprintModelMissing => '声纹模型还没随包带上，录音和回放可用，但暂时算不出声纹';
+
+  @override
   String starPromptTitle(int hours) {
     String _temp0 = intl.Intl.pluralLogic(
       hours,
