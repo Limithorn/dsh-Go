@@ -163,6 +163,8 @@ class SpeechAudio {
     bool softwareAec = true,
     double aecLevelDb = -42,
     double micGain = 1,
+    // fork(call): 播放态插话门槛偏移（插话灵敏度，dB 档位）。缺省 0=上游行为。
+    double offset = 0,
   }) async => switch (await _invoke<String>('callStart', {
     'bargeIn': bargeIn,
     'pause': pause.name,
@@ -170,6 +172,7 @@ class SpeechAudio {
     'softwareAec': softwareAec,
     'aecLevelDb': aecLevelDb,
     'micGain': micGain,
+    'offset': offset, // fork(call)
   })) {
         'ok' => CallStart.ok,
         'permission' => CallStart.permission,
@@ -209,6 +212,10 @@ class SpeechAudio {
 
   /// How long a pause ends what the person says, from now on in this call.
   Future<void> callPause(CallPause pause) => _invoke<void>('callPause', {'pause': pause.name});
+
+  /// fork(call): 通话中改插话灵敏度（播放态门槛偏移），立刻作用到当前判定；
+  /// 不在通话时记住，下一通生效。
+  Future<void> setBargeOffset(double offset) => _invoke<void>('callBargeOffset', {'offset': offset});
 
   /// Another player of the app's voice (the phone's own text-to-speech, a
   /// fetched file) started or stopped: the call listens more strictly meanwhile.

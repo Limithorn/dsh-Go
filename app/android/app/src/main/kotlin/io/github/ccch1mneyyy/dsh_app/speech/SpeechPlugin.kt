@@ -54,6 +54,8 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
     private var mic = 0
     private var previousMode: Int? = null
     private var speaker = true
+    /** 插话灵敏度档位偏移，跨通话记住（fork(call)）。 */
+    private var bargeOffset: Float = 0f
     private var externalPlaying = false
     private var activity: ActivityPluginBinding? = null
 
@@ -128,10 +130,18 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
                     call.argument<Boolean>("softwareAec") ?: false,
                     call.argument<Double>("aecLevelDb") ?: -100.0,
                     call.argument<Double>("micGain") ?: 1.0,
+                    // fork(call): 播放态插话门槛偏移（插话灵敏度），缺省 0=上游行为。
+                    (call.argument<Double>("offset") ?: 0.0).toFloat(),
                 ),
             )
             "callPause" -> {
                 capture?.pause = TurnPause.of(call.argument<String>("pause"))
+                result.success(null)
+            }
+            // fork(call): 通话中改插话灵敏度，立刻作用到当前 gate。
+            "callBargeOffset" -> {
+                bargeOffset = (call.argument<Double>("offset") ?: 0.0).toFloat()
+                capture?.bargeOffset = bargeOffset
                 result.success(null)
             }
             "callStop" -> {
@@ -264,6 +274,7 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
         softwareAec: Boolean = false,
         aecLevelDb: Double = -100.0,
         micGain: Double = 1.0,
+        offset: Float = 0f,
     ): String {
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             return "permission"
@@ -280,6 +291,8 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
         val c = CallCapture(main, captureListener) { SpeechGates.create(context.assets, it, marks) }
         c.bargeIn = bargeIn
         c.pause = pause
+        c.bargeOffset = offset
+        bargeOffset = offset
         val am = audio
         if (am != null) {
             previousMode = am.mode

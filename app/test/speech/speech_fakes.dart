@@ -55,6 +55,7 @@ class FakeAudio extends SpeechAudio {
     bool softwareAec = true,
     double aecLevelDb = -42,
     double micGain = 1,
+    double offset = 0, // fork(call): 插话灵敏度偏移（R7 只加不改）
   }) async {
     calls.add('callStart:bargeIn=$bargeIn');
     calls.add('callStart:pause=${pause.name}');

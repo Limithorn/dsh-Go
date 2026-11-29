@@ -57,6 +57,18 @@ class CallCapture(
         }
     @Volatile var bargeIn = true
 
+    /**
+     * 播放态插话门槛偏移档位（0=标准，正=更迟钝/更不易自打断，负=更灵敏）。
+     * 改动即时作用到当前 gate；能量门按 dB、神经门折算成概率，各取所需。
+     */
+    // fork(call)
+    @Volatile var bargeOffset: Float = 0f
+        set(value) {
+            field = value
+            val g = gate ?: return
+            synchronized(g) { g.bargeOffset = value }
+        }
+
     /** How long a pause ends what the person says; a change applies from the next frame. */
     @Volatile var pause = TurnPause.NORMAL
         set(value) {
@@ -104,7 +116,8 @@ class CallCapture(
                 runCatching { effect.setEnabled(true) }
             }
         }
-        val g = createGate(echoCancelled).also { it.pause = pause }
+        // fork(call): 新 gate 也要吃到当前的插话灵敏度。
+        val g = createGate(echoCancelled).also { it.pause = pause; it.bargeOffset = bargeOffset }
         val started = runCatching { r.startRecording() }.isSuccess && r.recordingState == AudioRecord.RECORDSTATE_RECORDING
         if (!started) {
             g.close()
