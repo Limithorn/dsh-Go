@@ -20842,6 +20842,29 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get speechCallMicGainProbe => '按我的声音推荐';
+
+  @override
+  String get speechCallMicGainProbeHint => '安静环境点一下，我听 2.4 秒，把增益调到人声约 −20 dBFS';
+
+  @override
+  String get speechCallMicGainMeasuring => '正在听…（约 2.4 秒）';
+
+  @override
+  String speechCallMicGainResult(String db, String gain) {
+    return '人声约 $db dBFS，已设为 $gain×';
+  }
+
+  @override
+  String get speechCallMicGainBusy => '麦克风正忙（通话或听写中），稍后再试';
+
+  @override
+  String get speechCallMicGainDenied => '没有录音权限，先在通话里允许一次录音';
+
+  @override
+  String get speechCallMicGainUnavailable => '没听到清楚的人声，靠近一点再试';
+
+  @override
   String get speechCallPause => '停顿多久算说完';
 
   @override

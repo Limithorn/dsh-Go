@@ -22042,6 +22042,30 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get speechCallMicGainProbe => 'Recommend from my voice';
+
+  @override
+  String get speechCallMicGainProbeHint =>
+      'Tap in a quiet room; I listen for 2.4 s and set the gain for about −20 dBFS speech';
+
+  @override
+  String get speechCallMicGainMeasuring => 'Listening… (about 2.4 s)';
+
+  @override
+  String speechCallMicGainResult(String db, String gain) {
+    return 'Speech is about $db dBFS; set to $gain×';
+  }
+
+  @override
+  String get speechCallMicGainBusy => 'The microphone is busy (a call or dictation); try again later';
+
+  @override
+  String get speechCallMicGainDenied => 'No recording permission; allow the microphone once in a call';
+
+  @override
+  String get speechCallMicGainUnavailable => 'No clear voice heard; move closer and try again';
+
+  @override
   String get speechCallPause => 'Pause before she answers';
 
   @override

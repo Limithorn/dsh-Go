@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../companion/companion_voice_source.dart';
 import '../../l10n/l10n.dart';
+import '../../speech/mic_gain.dart';
 import '../../speech/speech_audio.dart';
 import '../../speech/speech_settings.dart';
 import '../../state/android_features.dart';
@@ -250,6 +252,7 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> {
               onChanged: (v) => unawaited(calls.edit((saved) => saved.copyWith(micGain: 1 + v * 7))),
               onChangeEnd: (v) => unawaited(calls.edit((saved) => saved.copyWith(micGain: 1 + v * 7))),
             ),
+            const _MicGainRecommendTile(),
             SettingsSegmentTile<CallPause>(
               key: const ValueKey('speech-call-pause'),
               title: l10n.speechCallPause,
@@ -802,4 +805,59 @@ class _Actions extends StatelessWidget {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: children);
     },
   );
+}
+
+/// Listens to the call microphone and sets the gain for about −20 dBFS speech.
+class _MicGainRecommendTile extends ConsumerStatefulWidget {
+  const _MicGainRecommendTile();
+
+  @override
+  ConsumerState<_MicGainRecommendTile> createState() => _MicGainRecommendTileState();
+}
+
+class _MicGainRecommendTileState extends ConsumerState<_MicGainRecommendTile> {
+  bool _measuring = false;
+  String? _note;
+
+  Future<void> _measure() async {
+    if (_measuring) return;
+    final l10n = context.l10n;
+    setState(() {
+      _measuring = true;
+      _note = null;
+    });
+    try {
+      final reading = await ref.read(speechAudioProvider).probeMic();
+      final gain = suggestedMicGain(reading.levelDb);
+      await ref.read(callSettingsProvider.notifier).edit((saved) => saved.copyWith(micGain: gain));
+      if (!mounted) return;
+      setState(() => _note = l10n.speechCallMicGainResult(reading.levelDb.round().toString(), gain.toStringAsFixed(1)));
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _note = switch (error.code) {
+          'busy' => l10n.speechCallMicGainBusy,
+          'permission' => l10n.speechCallMicGainDenied,
+          _ => l10n.speechCallMicGainUnavailable,
+        };
+      });
+    } finally {
+      if (mounted) setState(() => _measuring = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return SettingsTile(
+      key: const ValueKey('speech-call-mic-gain-probe'),
+      icon: AppIcons.voice,
+      title: l10n.speechCallMicGainProbe,
+      subtitle: _measuring ? l10n.speechCallMicGainMeasuring : (_note ?? l10n.speechCallMicGainProbeHint),
+      trailing: _measuring
+          ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+          : null,
+      onTap: _measuring ? null : () => unawaited(_measure()),
+    );
+  }
 }

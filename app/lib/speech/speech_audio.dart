@@ -70,6 +70,15 @@ enum CallPause {
 
 enum CallStart { ok, permission, microphone, unavailable }
 
+/// A short listen to the call microphone, for recommending a gain.
+class MicProbeReading {
+  const MicProbeReading({required this.levelDb, required this.peakDb});
+
+  /// 75th percentile of the 20 ms frame levels: the speech, not the pauses.
+  final double levelDb;
+  final double peakDb;
+}
+
 class SpeechAudio {
   SpeechAudio([MethodChannel? channel]) : this._(channel, false);
   SpeechAudio.ohos([MethodChannel? channel]) : this._(channel, true);
@@ -177,6 +186,18 @@ class SpeechAudio {
     'microphone' => CallStart.microphone,
     _ => CallStart.unavailable,
   };
+
+  /// Listens for ~2.4 s and answers the voice level; errors are PlatformException
+  /// `busy` (a call or capture is using the microphone), `permission`, or `unavailable`.
+  Future<MicProbeReading> probeMic() async {
+    final map = await _invoke<Map<Object?, Object?>>('micProbe');
+    final error = map?['error'];
+    if (error is String) throw PlatformException(code: error);
+    final level = (map?['levelDb'] as num?)?.toDouble();
+    final peak = (map?['peakDb'] as num?)?.toDouble();
+    if (level == null || peak == null) throw PlatformException(code: 'unavailable');
+    return MicProbeReading(levelDb: level, peakDb: peak);
+  }
 
   Future<void> stopCall() => _invoke<void>('callStop');
   Future<void> mute(bool on) => _invoke<void>('callMute', {'on': on});

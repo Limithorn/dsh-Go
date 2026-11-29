@@ -150,6 +150,33 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
                 syncPlaying()
                 result.success(null)
             }
+            "micProbe" -> {
+                when {
+                    capture != null || stream != null -> result.success(mapOf("error" to "busy"))
+                    context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED ->
+                        result.success(mapOf("error" to "permission"))
+                    else -> {
+                        val token = MicArbiter.beginDictation()
+                        Thread({
+                            val reading = MicGainProbe.measure()
+                            main.post {
+                                MicArbiter.endDictation(token)
+                                result.success(
+                                    if (reading == null) {
+                                        mapOf("error" to "unavailable")
+                                    } else {
+                                        mapOf(
+                                            "levelDb" to reading.levelDb,
+                                            "peakDb" to reading.peakDb,
+                                            "ms" to reading.ms,
+                                        )
+                                    },
+                                )
+                            }
+                        }, "dsh-mic-probe").start()
+                    }
+                }
+            }
             "callSpeaker" -> {
                 speaker = call.argument<Boolean>("on") != false
                 if (capture != null) route()

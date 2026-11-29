@@ -38334,6 +38334,48 @@ abstract class L10n {
   /// **'{gain}×'**
   String speechCallMicGainValue(String gain);
 
+  /// No description provided for @speechCallMicGainProbe.
+  ///
+  /// In zh, this message translates to:
+  /// **'按我的声音推荐'**
+  String get speechCallMicGainProbe;
+
+  /// No description provided for @speechCallMicGainProbeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'安静环境点一下，我听 2.4 秒，把增益调到人声约 −20 dBFS'**
+  String get speechCallMicGainProbeHint;
+
+  /// No description provided for @speechCallMicGainMeasuring.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在听…（约 2.4 秒）'**
+  String get speechCallMicGainMeasuring;
+
+  /// No description provided for @speechCallMicGainResult.
+  ///
+  /// In zh, this message translates to:
+  /// **'人声约 {db} dBFS，已设为 {gain}×'**
+  String speechCallMicGainResult(String db, String gain);
+
+  /// No description provided for @speechCallMicGainBusy.
+  ///
+  /// In zh, this message translates to:
+  /// **'麦克风正忙（通话或听写中），稍后再试'**
+  String get speechCallMicGainBusy;
+
+  /// No description provided for @speechCallMicGainDenied.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有录音权限，先在通话里允许一次录音'**
+  String get speechCallMicGainDenied;
+
+  /// No description provided for @speechCallMicGainUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'没听到清楚的人声，靠近一点再试'**
+  String get speechCallMicGainUnavailable;
+
   /// No description provided for @speechCallPause.
   ///
   /// In zh, this message translates to:

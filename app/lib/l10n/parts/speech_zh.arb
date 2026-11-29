@@ -138,6 +138,23 @@
       }
     }
   },
+  "speechCallMicGainProbe": "按我的声音推荐",
+  "speechCallMicGainProbeHint": "安静环境点一下，我听 2.4 秒，把增益调到人声约 −20 dBFS",
+  "speechCallMicGainMeasuring": "正在听…（约 2.4 秒）",
+  "speechCallMicGainResult": "人声约 {db} dBFS，已设为 {gain}×",
+  "@speechCallMicGainResult": {
+    "placeholders": {
+      "db": {
+        "type": "String"
+      },
+      "gain": {
+        "type": "String"
+      }
+    }
+  },
+  "speechCallMicGainBusy": "麦克风正忙（通话或听写中），稍后再试",
+  "speechCallMicGainDenied": "没有录音权限，先在通话里允许一次录音",
+  "speechCallMicGainUnavailable": "没听到清楚的人声，靠近一点再试",
   "speechCallPause": "停顿多久算说完",
   "speechCallPauseQuick": "快",
   "speechCallPauseNormal": "适中",
