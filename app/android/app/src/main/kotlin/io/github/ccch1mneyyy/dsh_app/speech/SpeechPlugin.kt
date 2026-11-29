@@ -124,8 +124,9 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
                 startCall(
                     call.argument<Boolean>("bargeIn") ?: true,
                     TurnPause.of(call.argument<String>("pause")),
-                    call.argument<Boolean>("softwareAec") ?: true,
-                    call.argument<Double>("aecLevelDb") ?: -42.0,
+                    call.argument<Boolean>("enhance") ?: false,
+                    call.argument<Boolean>("softwareAec") ?: false,
+                    call.argument<Double>("aecLevelDb") ?: -100.0,
                     call.argument<Double>("micGain") ?: 1.0,
                 ),
             )
@@ -166,8 +167,9 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
                                         mapOf("error" to "unavailable")
                                     } else {
                                         mapOf(
-                                            "levelDb" to reading.levelDb,
-                                            "peakDb" to reading.peakDb,
+                                            "lowDb" to reading.lowDb,
+                                            "midDb" to reading.midDb,
+                                            "highDb" to reading.highDb,
                                             "ms" to reading.ms,
                                         )
                                     },
@@ -258,8 +260,9 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
     private fun startCall(
         bargeIn: Boolean,
         pause: TurnPause,
-        softwareAec: Boolean = true,
-        aecLevelDb: Double = -42.0,
+        enhance: Boolean = false,
+        softwareAec: Boolean = false,
+        aecLevelDb: Double = -100.0,
         micGain: Double = 1.0,
     ): String {
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -267,10 +270,11 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
         }
         endCall()
         mic = MicArbiter.beginDictation()
-        CallAudioSettings.softwareAec = softwareAec
-        CallAudioSettings.playbackLevelDb = aecLevelDb.coerceIn(-70.0, -20.0)
-        CallAudioSettings.micGain = micGain.toFloat().coerceIn(1f, 8f)
-        SoftwareAec.setEnabled(softwareAec)
+        CallAudioSettings.enhance = enhance
+        CallAudioSettings.softwareAec = enhance && softwareAec
+        CallAudioSettings.playbackLevelDb = if (enhance) aecLevelDb.coerceIn(-80.0, -20.0) else -100.0
+        CallAudioSettings.micGain = if (enhance) micGain.toFloat().coerceIn(1f, 8f) else 1f
+        SoftwareAec.setEnabled(enhance && softwareAec)
         SoftwareAec.begin()
         val marks = NativeTrial.marks(context.getSharedPreferences("speech_native", Context.MODE_PRIVATE))
         val c = CallCapture(main, captureListener) { SpeechGates.create(context.assets, it, marks) }

@@ -20,7 +20,7 @@ internal object MicGainProbe {
     private const val FRAME = RATE / 50
     private const val SKIP_MS = 300L
 
-    data class Reading(val levelDb: Double, val peakDb: Double, val ms: Int)
+    data class Reading(val lowDb: Double, val midDb: Double, val highDb: Double, val ms: Int)
 
     @SuppressLint("MissingPermission") // SpeechPlugin checks RECORD_AUDIO first.
     fun measure(ms: Int = 2_400): Reading? {
@@ -56,9 +56,11 @@ internal object MicGainProbe {
         }
         if (levels.size < 20) return null
         levels.sort()
-        val voice = levels[(levels.size * 75 / 100).coerceIn(0, levels.size - 1)]
-        val peak = levels.last()
-        if (voice < -80.0) return null
-        return Reading(voice, peak, (SystemClock.elapsedRealtime() - started).toInt())
+        fun at(percent: Int) = levels[(levels.size * percent / 100).coerceIn(0, levels.size - 1)]
+        val low = at(10)
+        val mid = at(50)
+        val high = at(90)
+        if (high < -80.0) return null
+        return Reading(low, mid, high, (SystemClock.elapsedRealtime() - started).toInt())
     }
 }

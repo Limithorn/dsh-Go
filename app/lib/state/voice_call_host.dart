@@ -38,6 +38,7 @@ import '../speech/call/voice_call.dart';
 import '../speech/deepseek_speech.dart';
 import '../speech/speech_out.dart';
 import '../speech/speech_settings.dart';
+import '../speech/voice_enhance_settings.dart';
 import '../speech/voice_cloud.dart';
 import '../state/app_notes.dart';
 import '../state/call_surface_state.dart';
@@ -291,14 +292,16 @@ VoiceCallController makeChatCallController(
     // after launch).
     choices: () async {
       final saved = await container.read(callSettingsProvider.notifier).ready();
+      final enhance = await container.read(voiceEnhanceProvider.notifier).ready();
       return (
         bargeIn: saved.bargeIn,
         speaker: saved.speaker,
         spokenHint: saved.spoken ? appNote(appL10n.speechCallHint) : null,
         pause: saved.pause,
-        softwareAec: saved.softwareAec,
-        aecLevelDb: saved.aecLevelDb,
-        micGain: saved.micGain,
+        enhance: enhance.enhanceActive,
+        softwareAec: enhance.softwareAecActive,
+        aecLevelDb: enhance.effectiveLevelDb,
+        micGain: enhance.effectiveMicGain,
       );
     },
     permission: () async => (await bridge.requestPermission()).granted,

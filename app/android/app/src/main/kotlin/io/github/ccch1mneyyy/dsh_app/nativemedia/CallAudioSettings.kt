@@ -6,8 +6,13 @@ package io.github.ccch1mneyyy.dsh_app.nativemedia
  * them with `callStart`; the defaults are what a call gets before anybody touches the settings.
  */
 object CallAudioSettings {
-    @Volatile var softwareAec: Boolean = true
-    @Volatile var playbackLevelDb: Double = -42.0
+    /** The fork's whole voice-enhance module: off means upstream call behaviour. */
+    @Volatile var enhance: Boolean = false
+
+    @Volatile var softwareAec: Boolean = false
+
+    /** −100 dBFS is no floor at all: upstream takes every voice as a person. */
+    @Volatile var playbackLevelDb: Double = -100.0
     @Volatile var micGain: Float = 1f
 
     /** Amplifies a 16 kHz frame in place: after AEC, before level, gate and recognition. */

@@ -261,3 +261,22 @@ VAD 只看概率、不看电平，于是 −60 的残余也能开话。修复：
 用 `flutter build apk --debug --flavor arm64` 重建）。
 
 **已知边界**：系统 TTS（`TextToSpeech`）拿不到 PCM，通话选系统音源时软件 AEC 自动直通；系统 AEC/NS 仍挂着（双层消除，待对比）；还没做 `AudioTrack.getTimestamp` 精确对齐与 AES 残余抑制，先看 NLMS 够不够；无声纹/UI 开关，默认通话即启用。
+
+## 语音增强设置模块（2026-11-29，MIC-107）
+
+这几个自研开关不再塞进上游的语音设置页，单独一页 **设置 › 语音 › 语音增强**：
+
+| 控件 | 值 | 说明 |
+|---|---|---|
+| 语音增强（总开关） | 默认开 | 关掉 = 上游行为：系统 AEC、无播放电平门限、麦克风增益 1×、通话文件仍走 `ClipPlayer` |
+| 软件回声消除 | 默认开 | 关掉只留系统 AEC（文件播放仍走 `CallClipPlayer`，保留压低/打断） |
+| 回声门限 | −80…−20 dBFS，默认 −42 | 播放期 VAD 的开口下限；范围按用户要求放大 |
+| 麦克风增益 | 1–8×，默认 1 | AEC 之后、电平/识别之前 |
+| 测量人声范围 | 只测量 | 听 2.4 s，报 10/50/90 分位（如 −41…−23 dBFS，中位 −30）；**不改任何设置** |
+
+**可插拔性**：A 区 `ui/settings/voice_enhance_page.dart`、`speech/voice_enhance_settings.dart`（自有存储键
+`speech_enhance_v1`）、`speech/MicGainProbe.kt`、`nativemedia/CallAudioSettings.kt`；B 区只有
+`voice_settings_page.dart` 一个入口 tile、`SpeechPlugin.callStart` 的四个可选键
+（`enhance`/`softwareAec`/`aecLevelDb`/`micGain`）、以及既有的 `CallCapture`/`NeuralGate`/`PcmStream`/
+`CompanionVoicePlugin` 挂点。`CallSettings` 不再新增字段（上一版加过的三个已移出，遵守 R5）；
+原生缺省值就是上游行为（`enhance=false`、无门限、增益 1），老调用方不传键也不变。

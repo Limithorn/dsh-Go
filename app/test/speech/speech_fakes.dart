@@ -51,6 +51,7 @@ class FakeAudio extends SpeechAudio {
   Future<CallStart> startCall({
     required bool bargeIn,
     CallPause pause = CallPause.normal,
+    bool enhance = true,
     bool softwareAec = true,
     double aecLevelDb = -42,
     double micGain = 1,

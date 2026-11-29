@@ -22042,28 +22042,44 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get speechCallMicGainProbe => 'Recommend from my voice';
+  String get voiceEnhanceTitle => 'Voice enhancement';
 
   @override
-  String get speechCallMicGainProbeHint =>
-      'Tap in a quiet room; I listen for 2.4 s and set the gain for about −20 dBFS speech';
+  String get voiceEnhanceEntryHint => 'Echo cancellation, echo gate, microphone gain (fork only)';
 
   @override
-  String get speechCallMicGainMeasuring => 'Listening… (about 2.4 s)';
+  String get voiceEnhanceFooter =>
+      'These are the fork\'s call enhancements; switch the master off to return to upstream behaviour: system AEC only, no level floor, gain 1×.';
 
   @override
-  String speechCallMicGainResult(String db, String gain) {
-    return 'Speech is about $db dBFS; set to $gain×';
+  String get voiceEnhanceEnabled => 'Voice enhancement';
+
+  @override
+  String get voiceEnhanceEnabledHint => 'Off restores the upstream call capture and disables the options below';
+
+  @override
+  String get voiceEnhanceMeasure => 'Measure my voice range';
+
+  @override
+  String get voiceEnhanceMeasureHint =>
+      'Tap in a quiet room; I listen for 2.4 s and only show the voice level range, changing nothing';
+
+  @override
+  String get voiceEnhanceMeasuring => 'Listening… (about 2.4 s)';
+
+  @override
+  String voiceEnhanceRange(String low, String high, String mid) {
+    return 'Voice is about $low…$high dBFS (median $mid)';
   }
 
   @override
-  String get speechCallMicGainBusy => 'The microphone is busy (a call or dictation); try again later';
+  String get voiceEnhanceBusy => 'The microphone is busy (a call or dictation); try again later';
 
   @override
-  String get speechCallMicGainDenied => 'No recording permission; allow the microphone once in a call';
+  String get voiceEnhanceDenied => 'No recording permission; allow the microphone once in a call';
 
   @override
-  String get speechCallMicGainUnavailable => 'No clear voice heard; move closer and try again';
+  String get voiceEnhanceUnavailable => 'No clear voice heard; move closer and try again';
 
   @override
   String get speechCallPause => 'Pause before she answers';

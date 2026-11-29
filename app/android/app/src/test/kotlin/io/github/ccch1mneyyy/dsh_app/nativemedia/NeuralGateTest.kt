@@ -94,11 +94,17 @@ class NeuralGateTest {
     }
 
     @Test fun playbackNeedsARealLevelNotJustAQuietEcho() {
-        Capture().use { c ->
-            c.gate.setPlaying(true, c.now)
-            // The Xperia echo: Silero says speech, the level says speaker residue.
-            assertEquals(emptyList<Edge>(), c.feed(0.95f, 40, 0, -60.0))
-            assertEquals(listOf(Edge.START), c.feed(0.95f, 10, 1000, -30.0))
+        val previous = CallAudioSettings.playbackLevelDb
+        CallAudioSettings.playbackLevelDb = -42.0
+        try {
+            Capture().use { c ->
+                c.gate.setPlaying(true, c.now)
+                // The Xperia echo: Silero says speech, the level says speaker residue.
+                assertEquals(emptyList<Edge>(), c.feed(0.95f, 40, 0, -60.0))
+                assertEquals(listOf(Edge.START), c.feed(0.95f, 10, 1000, -30.0))
+            }
+        } finally {
+            CallAudioSettings.playbackLevelDb = previous
         }
     }
 

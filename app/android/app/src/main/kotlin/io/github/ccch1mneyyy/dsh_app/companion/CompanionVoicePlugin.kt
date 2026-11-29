@@ -12,6 +12,7 @@ import android.speech.tts.UtteranceProgressListener
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import io.github.ccch1mneyyy.dsh_app.nativemedia.CallAudioSettings
 import io.github.ccch1mneyyy.dsh_app.nativemedia.CallClipPlayer
 import io.github.ccch1mneyyy.dsh_app.nativemedia.ClipPlayer
 import io.github.ccch1mneyyy.dsh_app.speech.SoftwareAec
@@ -203,7 +204,7 @@ class CompanionVoicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         val path = call.argument<String>("path") ?: return false
         val file = File(path)
         if (!file.isFile) return false
-        if (SoftwareAec.callActive) {
+        if (CallAudioSettings.enhance && SoftwareAec.callActive) {
             player?.release()
             val call = callPlayer ?: CallClipPlayer(
                 context,

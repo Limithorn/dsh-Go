@@ -54,6 +54,7 @@ class _Rig {
         speaker: true,
         spokenHint: '（语音通话）',
         pause: pause,
+        enhance: true,
         softwareAec: true,
         aecLevelDb: -42.0,
         micGain: 1.0,

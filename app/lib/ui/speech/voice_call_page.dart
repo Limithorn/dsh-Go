@@ -30,6 +30,7 @@ import '../../speech/read_aloud.dart';
 import '../../speech/speech_audio.dart';
 import '../../speech/speech_out.dart';
 import '../../speech/speech_settings.dart';
+import '../../speech/voice_enhance_settings.dart';
 import '../../speech/voice_cloud.dart';
 import '../../state/account_state.dart';
 import '../../state/android_features.dart' show operatingSystemProvider;
@@ -328,14 +329,16 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
         // The saved ones, not the defaults shown while they load (a first call after launch).
         choices: () async {
           final saved = await callSettings.ready();
+          final enhance = await ref.read(voiceEnhanceProvider.notifier).ready();
           return (
             bargeIn: saved.bargeIn,
             speaker: saved.speaker,
             spokenHint: saved.spoken ? appNote(appL10n.speechCallHint) : null,
             pause: saved.pause,
-            softwareAec: saved.softwareAec,
-            aecLevelDb: saved.aecLevelDb,
-            micGain: saved.micGain,
+            enhance: enhance.enhanceActive,
+            softwareAec: enhance.softwareAecActive,
+            aecLevelDb: enhance.effectiveLevelDb,
+            micGain: enhance.effectiveMicGain,
           );
         },
         permission: () async => await bridge.requestPermission() == VoicePermission.granted,

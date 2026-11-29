@@ -70,13 +70,14 @@ enum CallPause {
 
 enum CallStart { ok, permission, microphone, unavailable }
 
-/// A short listen to the call microphone, for recommending a gain.
+/// A short listen to the call microphone: the person's voice range, not a gain.
 class MicProbeReading {
-  const MicProbeReading({required this.levelDb, required this.peakDb});
+  const MicProbeReading({required this.lowDb, required this.midDb, required this.highDb});
 
-  /// 75th percentile of the 20 ms frame levels: the speech, not the pauses.
-  final double levelDb;
-  final double peakDb;
+  /// 10th / 50th / 90th percentile of the 20 ms frame levels: the speech, not the pauses.
+  final double lowDb;
+  final double midDb;
+  final double highDb;
 }
 
 class SpeechAudio {
@@ -158,12 +159,14 @@ class SpeechAudio {
   Future<CallStart> startCall({
     required bool bargeIn,
     CallPause pause = CallPause.normal,
+    bool enhance = true,
     bool softwareAec = true,
     double aecLevelDb = -42,
     double micGain = 1,
   }) async => switch (await _invoke<String>('callStart', {
     'bargeIn': bargeIn,
     'pause': pause.name,
+    'enhance': enhance,
     'softwareAec': softwareAec,
     'aecLevelDb': aecLevelDb,
     'micGain': micGain,
@@ -193,10 +196,11 @@ class SpeechAudio {
     final map = await _invoke<Map<Object?, Object?>>('micProbe');
     final error = map?['error'];
     if (error is String) throw PlatformException(code: error);
-    final level = (map?['levelDb'] as num?)?.toDouble();
-    final peak = (map?['peakDb'] as num?)?.toDouble();
-    if (level == null || peak == null) throw PlatformException(code: 'unavailable');
-    return MicProbeReading(levelDb: level, peakDb: peak);
+    final low = (map?['lowDb'] as num?)?.toDouble();
+    final mid = (map?['midDb'] as num?)?.toDouble();
+    final high = (map?['highDb'] as num?)?.toDouble();
+    if (low == null || mid == null || high == null) throw PlatformException(code: 'unavailable');
+    return MicProbeReading(lowDb: low, midDb: mid, highDb: high);
   }
 
   Future<void> stopCall() => _invoke<void>('callStop');

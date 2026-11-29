@@ -81,6 +81,7 @@ typedef CallChoices = ({
   bool speaker,
   String? spokenHint,
   CallPause pause,
+  bool enhance,
   bool softwareAec,
   double aecLevelDb,
   double micGain,
@@ -143,6 +144,7 @@ class VoiceCallController extends ChangeNotifier {
   final Future<CallChoices> Function() choices;
   bool _bargeIn = true;
   CallPause _pause = CallPause.normal;
+  bool _enhance = true;
   bool _softwareAec = true;
   double _aecLevelDb = -42;
   double _micGain = 1;
@@ -275,6 +277,7 @@ class VoiceCallController extends ChangeNotifier {
     if (_disposed || _phase == CallPhase.ended) return;
     _bargeIn = chosen.bargeIn;
     _pause = chosen.pause;
+    _enhance = chosen.enhance;
     _softwareAec = chosen.softwareAec;
     _aecLevelDb = chosen.aecLevelDb;
     _micGain = chosen.micGain;
@@ -311,6 +314,7 @@ class VoiceCallController extends ChangeNotifier {
         : await audio.startCall(
             bargeIn: _bargeIn,
             pause: _pause,
+            enhance: _enhance,
             softwareAec: _softwareAec,
             aecLevelDb: _aecLevelDb,
             micGain: _micGain,

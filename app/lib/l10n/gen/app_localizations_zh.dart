@@ -20842,27 +20842,42 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get speechCallMicGainProbe => '按我的声音推荐';
+  String get voiceEnhanceTitle => '语音增强';
 
   @override
-  String get speechCallMicGainProbeHint => '安静环境点一下，我听 2.4 秒，把增益调到人声约 −20 dBFS';
+  String get voiceEnhanceEntryHint => '回声消除、回声门限、麦克风增益（自研）';
 
   @override
-  String get speechCallMicGainMeasuring => '正在听…（约 2.4 秒）';
+  String get voiceEnhanceFooter => '这些是自研分支的通话增强；总开关关掉后回到上游行为：只用系统 AEC、不加门限、麦克风增益 1×。';
 
   @override
-  String speechCallMicGainResult(String db, String gain) {
-    return '人声约 $db dBFS，已设为 $gain×';
+  String get voiceEnhanceEnabled => '语音增强';
+
+  @override
+  String get voiceEnhanceEnabledHint => '关掉后恢复上游的通话采集行为，下面的选项一并失效';
+
+  @override
+  String get voiceEnhanceMeasure => '测量人声范围';
+
+  @override
+  String get voiceEnhanceMeasureHint => '安静环境点一下，我听 2.4 秒，只显示人声的电平范围，不改任何设置';
+
+  @override
+  String get voiceEnhanceMeasuring => '正在听…（约 2.4 秒）';
+
+  @override
+  String voiceEnhanceRange(String low, String high, String mid) {
+    return '人声约 $low…$high dBFS（中位 $mid）';
   }
 
   @override
-  String get speechCallMicGainBusy => '麦克风正忙（通话或听写中），稍后再试';
+  String get voiceEnhanceBusy => '麦克风正忙（通话或听写中），稍后再试';
 
   @override
-  String get speechCallMicGainDenied => '没有录音权限，先在通话里允许一次录音';
+  String get voiceEnhanceDenied => '没有录音权限，先在通话里允许一次录音';
 
   @override
-  String get speechCallMicGainUnavailable => '没听到清楚的人声，靠近一点再试';
+  String get voiceEnhanceUnavailable => '没听到清楚的人声，靠近一点再试';
 
   @override
   String get speechCallPause => '停顿多久算说完';

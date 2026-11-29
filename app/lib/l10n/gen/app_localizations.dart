@@ -38334,47 +38334,77 @@ abstract class L10n {
   /// **'{gain}×'**
   String speechCallMicGainValue(String gain);
 
-  /// No description provided for @speechCallMicGainProbe.
+  /// No description provided for @voiceEnhanceTitle.
   ///
   /// In zh, this message translates to:
-  /// **'按我的声音推荐'**
-  String get speechCallMicGainProbe;
+  /// **'语音增强'**
+  String get voiceEnhanceTitle;
 
-  /// No description provided for @speechCallMicGainProbeHint.
+  /// No description provided for @voiceEnhanceEntryHint.
   ///
   /// In zh, this message translates to:
-  /// **'安静环境点一下，我听 2.4 秒，把增益调到人声约 −20 dBFS'**
-  String get speechCallMicGainProbeHint;
+  /// **'回声消除、回声门限、麦克风增益（自研）'**
+  String get voiceEnhanceEntryHint;
 
-  /// No description provided for @speechCallMicGainMeasuring.
+  /// No description provided for @voiceEnhanceFooter.
+  ///
+  /// In zh, this message translates to:
+  /// **'这些是自研分支的通话增强；总开关关掉后回到上游行为：只用系统 AEC、不加门限、麦克风增益 1×。'**
+  String get voiceEnhanceFooter;
+
+  /// No description provided for @voiceEnhanceEnabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'语音增强'**
+  String get voiceEnhanceEnabled;
+
+  /// No description provided for @voiceEnhanceEnabledHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'关掉后恢复上游的通话采集行为，下面的选项一并失效'**
+  String get voiceEnhanceEnabledHint;
+
+  /// No description provided for @voiceEnhanceMeasure.
+  ///
+  /// In zh, this message translates to:
+  /// **'测量人声范围'**
+  String get voiceEnhanceMeasure;
+
+  /// No description provided for @voiceEnhanceMeasureHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'安静环境点一下，我听 2.4 秒，只显示人声的电平范围，不改任何设置'**
+  String get voiceEnhanceMeasureHint;
+
+  /// No description provided for @voiceEnhanceMeasuring.
   ///
   /// In zh, this message translates to:
   /// **'正在听…（约 2.4 秒）'**
-  String get speechCallMicGainMeasuring;
+  String get voiceEnhanceMeasuring;
 
-  /// No description provided for @speechCallMicGainResult.
+  /// No description provided for @voiceEnhanceRange.
   ///
   /// In zh, this message translates to:
-  /// **'人声约 {db} dBFS，已设为 {gain}×'**
-  String speechCallMicGainResult(String db, String gain);
+  /// **'人声约 {low}…{high} dBFS（中位 {mid}）'**
+  String voiceEnhanceRange(String low, String high, String mid);
 
-  /// No description provided for @speechCallMicGainBusy.
+  /// No description provided for @voiceEnhanceBusy.
   ///
   /// In zh, this message translates to:
   /// **'麦克风正忙（通话或听写中），稍后再试'**
-  String get speechCallMicGainBusy;
+  String get voiceEnhanceBusy;
 
-  /// No description provided for @speechCallMicGainDenied.
+  /// No description provided for @voiceEnhanceDenied.
   ///
   /// In zh, this message translates to:
   /// **'没有录音权限，先在通话里允许一次录音'**
-  String get speechCallMicGainDenied;
+  String get voiceEnhanceDenied;
 
-  /// No description provided for @speechCallMicGainUnavailable.
+  /// No description provided for @voiceEnhanceUnavailable.
   ///
   /// In zh, this message translates to:
   /// **'没听到清楚的人声，靠近一点再试'**
-  String get speechCallMicGainUnavailable;
+  String get voiceEnhanceUnavailable;
 
   /// No description provided for @speechCallPause.
   ///
