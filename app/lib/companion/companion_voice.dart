@@ -112,6 +112,15 @@ class CompanionVoice {
     }
   }
 
+  /// Turns the sentence now playing down (or back up) without dropping the queue.
+  Future<void> duck(bool on) async {
+    try {
+      await _channel.invokeMethod<void>('duck', {'on': on});
+    } on Object {
+      // The phone's own voice has no volume of ours to turn down.
+    }
+  }
+
   Future<void> stop() async {
     try {
       await _channel.invokeMethod<void>('stop');
@@ -258,6 +267,10 @@ class CompanionSpeaker {
     _queue.add(_Line(id, text, _generation, _fetch(_settings, text)));
     unawaited(_pump());
   }
+
+  /// Turns the voice down and back up without stopping the queue: the call uses this while it
+  /// decides whether the person is interrupting or the speaker echoed itself.
+  void duck(bool on) => unawaited(_voice.duck(on));
 
   /// Silence now: nothing queued plays, nothing on its way is waited for.
   void stop() {

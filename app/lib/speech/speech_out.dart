@@ -507,11 +507,15 @@ int _lines = 0;
 /// Another voice (the phone's own, a preset service, an OpenAI-compatible or
 /// custom API) through [speaker], which the caller has set up with its settings.
 class SpeakerOut implements SpeechOut {
-  SpeakerOut(this._speaker, {this.onPlaying}) {
+  SpeakerOut(this._speaker, {this.onPlaying, this.canDuck = false}) {
     _sub = _speaker.events.listen(_heard);
   }
 
   final CompanionSpeaker _speaker;
+
+  /// A false start (the speaker's own echo) can then be turned down instead of stopped.
+  @override
+  final bool canDuck;
 
   /// Told when a line starts and when the last one ends (a call listens
   /// more strictly while the voice plays).
@@ -622,12 +626,10 @@ class SpeakerOut implements SpeechOut {
   @override
   String get heard => _joined(_saidLines);
 
-  /// The phone's voice keeps its volume; the call's echo canceller copes.
   @override
-  void duck(bool on) {}
-
-  @override
-  bool get canDuck => false;
+  void duck(bool on) {
+    if (canDuck) _speaker.duck(on);
+  }
 
   @override
   void stop() {
@@ -678,5 +680,10 @@ SpeechOut speechOutFor(
     if (speaker is OhosSpeechSpeaker) speaker._attachSystemOut(out, call: call);
     return out;
   }
-  return SpeakerOut(speaker, onPlaying: call ? (on) => unawaited(audio.playing(on)) : null);
+  return SpeakerOut(
+    speaker,
+    onPlaying: call ? (on) => unawaited(audio.playing(on)) : null,
+    // Only an external voice is a file we can turn down; the phone's TTS is not ours to duck.
+    canDuck: call && settings.source != CompanionVoiceSource.system,
+  );
 }

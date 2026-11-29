@@ -46,6 +46,10 @@ class OhosSpeechSpeaker implements CompanionSpeaker {
   @override
   Future<bool> warmPhone() async => !_disposed && await _phone.warmPhone();
 
+  /// OH's system TTS has no volume of ours to turn down; the call stops it instead.
+  @override
+  void duck(bool on) {}
+
   // This provider is used for non-DeepSeek SpeakerOut and for settings
   // previews. DeepSeek read-aloud itself selects _OhosDeepSeekOut directly.
   @override

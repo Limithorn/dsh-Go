@@ -43,6 +43,7 @@ class CallClipPlayer(private val context: Context, private val listener: Listene
 
     @Volatile private var running = false
     @Volatile private var track: AudioTrack? = null
+    @Volatile private var ducked = false
 
     /** Decoding or playing. */
     val active get() = thread != null
@@ -55,6 +56,12 @@ class CallClipPlayer(private val context: Context, private val listener: Listene
         running = true
         thread = Thread({ run(file, gen) }, "dsh-call-audio").also { it.start() }
         return true
+    }
+
+    /** Turns the sentence down while the call decides whether it was the person or the echo. */
+    fun duck(on: Boolean) {
+        ducked = on
+        track?.let { t -> runCatching { t.setVolume(if (on) DUCK_VOLUME else 1f) } }
     }
 
     /** Stops now; the worker leaves its blocking write when the track is released. */
@@ -121,6 +128,7 @@ class CallClipPlayer(private val context: Context, private val listener: Listene
             out = audio
             if (audio.state != AudioTrack.STATE_INITIALIZED) throw IllegalStateException("track")
             track = audio
+            if (ducked) runCatching { audio.setVolume(DUCK_VOLUME) }
             audio.play()
 
             var inputDone = false
@@ -239,6 +247,7 @@ class CallClipPlayer(private val context: Context, private val listener: Listene
     private companion object {
         const val TAG = "CallClipPlayer"
         const val END_WAIT_MS = 3_000L
+        const val DUCK_VOLUME = 0.22f
         val ATTRIBUTES: AudioAttributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)

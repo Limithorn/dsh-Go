@@ -74,6 +74,10 @@ class CompanionVoicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             "ready" -> ready(call.argument<String>("language") ?: "zh-CN", result)
             "speak" -> result.success(speak(call))
             "play" -> result.success(play(call))
+            "duck" -> {
+                callPlayer?.duck(call.argument<Boolean>("on") == true)
+                result.success(null)
+            }
             "stop" -> {
                 tts?.stop()
                 speaking.clear()

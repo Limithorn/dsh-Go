@@ -37,6 +37,12 @@ private class NlmsFilter(
     @Volatile var frames = 0L
         private set
 
+    /** 最近一次采集/参考的电平（dBFS），诊断用：判断"参考到底有没有声音"。 */
+    @Volatile var micDb = -100.0
+        private set
+    @Volatile var refDb = -100.0
+        private set
+
     private var before = 0.0
     private var after = 0.0
 
@@ -72,6 +78,11 @@ private class NlmsFilter(
             0f
         }
         if (!micPower.isFinite() || !refPower.isFinite() || refPower <= MIN_POWER) return
+        micDb = 10.0 * log10((micPower / n) + 1e-12)
+        refDb = 10.0 * log10((refPower / n) + 1e-12)
+        // 系统 AEC 已经消掉的内容在参考里没有相干性；这时再减只会把采集弄得更响
+        // （上一轮 gainDb 出现 −20 dB 就是这个）。没有相干回声就直通。
+        if (lastCorrelation < MIN_ECHO_CORR) return
 
         val step = (if (lastCorrelation >= DOUBLE_TALK_CORR) mu else mu * QUIET_STEP).toDouble()
         val out = ShortArray(n)
@@ -142,6 +153,7 @@ private class NlmsFilter(
         const val EPS = 1e-6
         const val SMOOTH = 0.08
         const val MIN_POWER = 1e-8
+        const val MIN_ECHO_CORR = 0.2f
     }
 }
 
@@ -211,6 +223,8 @@ internal object SoftwareAec {
         "correlation" to reference.lastCorrelation.toDouble(),
         "filterCorrelation" to filter.lastCorrelation.toDouble(),
         "gainDb" to filter.gainDb.toDouble(),
+        "micDb" to filter.micDb,
+        "refDb" to filter.refDb,
         "frames" to filter.frames,
         "alignedFrames" to reference.alignedFrames,
     )

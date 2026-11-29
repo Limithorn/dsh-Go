@@ -19,7 +19,7 @@ import kotlin.math.sqrt
 internal class AecReference(
     private val capacity: Int = RATE * 3,
     private val minDelay: Int = RATE * 20 / 1000,
-    private val maxDelay: Int = RATE * 400 / 1000,
+    private val maxDelay: Int = RATE * 600 / 1000,
 ) {
     private val buf = ShortArray(capacity)
     private var writePos = 0L
@@ -44,7 +44,7 @@ internal class AecReference(
         writePos = 0
         lastWriteNs = 0
         framesSinceEstimate = 0
-        delaySamples = RATE * 120 / 1000
+        delaySamples = RATE * 200 / 1000
         lastCorrelation = 0f
         alignedFrames = 0
     }
@@ -129,7 +129,7 @@ internal class AecReference(
         if (bestScore >= MIN_CORR) {
             // 一次只走 60 ms：旁人说话引起的偶然峰能把搜索结果甩到几十毫秒外，
             // 上一版真机上 delayMs 就在 35–368 ms 之间反复跳，滤波器根本来不及收敛。
-            val maxMove = RATE * 60 / 1000
+            val maxMove = RATE * 80 / 1000
             delaySamples = when {
                 bestLag > delaySamples + maxMove -> delaySamples + maxMove
                 bestLag < delaySamples - maxMove -> delaySamples - maxMove

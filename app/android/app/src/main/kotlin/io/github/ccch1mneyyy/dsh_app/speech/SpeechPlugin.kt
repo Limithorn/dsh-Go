@@ -250,6 +250,7 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
 
     private val captureListener = object : CallCapture.Listener {
         override fun onSpeechStart(overPlayback: Boolean) {
+            Log.i("SpeechGate", "speechStart over=$overPlayback aec=${SoftwareAec.report()}")
             // Spoken over: the voice steps back at once, before Dart hears of it; Dart
             // decides from what was said whether it stops or comes back up.
             if (overPlayback) stream?.takeIf { it.call }?.duck(true)
@@ -265,6 +266,7 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
 
     private fun syncPlaying() {
         val playing = externalPlaying || stream?.let { it.call && it.started } == true
+        Log.i("SpeechGate", "playing=$playing")
         capture?.setPlaying(playing)
     }
 
