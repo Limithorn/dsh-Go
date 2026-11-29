@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dsh_app/nativemedia/voiceprint_channel.dart';
+import 'package:dsh_app/speech/voiceprint_log.dart' show VoiceprintKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -150,18 +151,22 @@ void main() {
     await pumpEventQueue();
 
     expect(heard, hasLength(2));
-    expect(heard.first.kind, VoiceprintVerdictKind.you);
+    expect(heard.first.kind, VoiceprintKind.you);
     expect(heard.first.score, 0.81);
     expect(heard.first.overPlayback, isTrue);
     expect(heard.first.matched, 'p1');
-    expect(heard.last.kind, VoiceprintVerdictKind.other);
+    expect(heard.last.kind, VoiceprintKind.other);
     expect(heard.last.matched, isNull);
   });
 
-  test('VoiceprintVerdict.parse rejects malformed events', () {
+  test('VoiceprintVerdict.parse: wrong envelopes rejected, odd verdicts fail open', () {
     expect(VoiceprintVerdict.parse(null), isNull);
     expect(VoiceprintVerdict.parse('event'), isNull);
-    expect(VoiceprintVerdict.parse({'type': 'speechJudge', 'verdict': 'nonsense'}), isNull);
     expect(VoiceprintVerdict.parse({'type': 'micLevel', 'verdict': 'you'}), isNull);
+    // 协议没见过的 verdict 一律按 unknown：与原生「认不准就放行」同立场。
+    final odd = VoiceprintVerdict.parse({'type': 'speechJudge', 'verdict': 'nonsense'});
+    expect(odd, isNotNull);
+    expect(odd!.kind, VoiceprintKind.unknown);
+    expect(odd.score, -1); // 缺 score 也给得出结论
   });
 }

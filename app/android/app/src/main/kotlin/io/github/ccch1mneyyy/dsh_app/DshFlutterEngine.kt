@@ -53,8 +53,8 @@ object DshFlutterEngine {
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.usage.UsagePlugin())
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionVoicePlugin())
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.speech.SpeechPlugin())
-            // fork(voiceprint): 声纹门控通道 dsh/voiceprint（白名单下发/判定事件），
-            // 与 dsh/speech 分家（规范 R3）。丢了这条注册，声纹配置无人应答。
+            // fork(voiceprint): 声纹域的独立通道 dsh/voiceprint（R3，MIC-98 建骨架、
+            // MIC-97 并入门控域方法）。丢了这条注册，声纹配置/录入无人应答。
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.speech.VoiceprintPlugin())
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionWidgetPlugin())
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionReminderPlugin())
@@ -62,6 +62,10 @@ object DshFlutterEngine {
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionEmbeddingPlugin())
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionNoticesPlugin())
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionAlwaysOnPlugin())
+            // fork(wake): 引擎管理迁移后 WakePlugin 的唯一注册点（MIC-100 移植；
+            // 上游把注册区重排成 .also{} 块后此行随块走）。丢了这行 dsh/wake
+            // 通道无人应答，唤醒功能整体失效。
+            engine.plugins.add(io.github.ccch1mneyyy.dsh_app.wake.WakePlugin())
             // A disconnect can arrive after MainActivity has detached from this cached engine.
             MethodChannel(
                 engine.dartExecutor.binaryMessenger, "io.github.ccch1mneyyy.dsh_app/remote_background",

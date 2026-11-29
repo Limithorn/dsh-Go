@@ -183,5 +183,166 @@
   "speechCallVisualRing": "光环",
   "speechCallVisualMono": "细线",
   "speechCallVisualGlass": "光球",
-  "speechInsecure": "这个云端服务的地址不是 https，Key 不能这样发出去"
+  "speechInsecure": "这个云端服务的地址不是 https，Key 不能这样发出去",
+  "speechVoiceprintProfiles": "已录入的声音",
+  "speechVoiceprintListTitle": "已录入的声音",
+  "speechVoiceprintAdd": "添加一个声音",
+  "speechVoiceprintFull": "最多 5 个",
+  "speechVoiceprintFullHint": "删掉一个才能再录",
+  "speechVoiceprintRecordedAt": "{date} 录入",
+  "@speechVoiceprintRecordedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "speechVoiceprintRename": "改个备注",
+  "speechVoiceprintDelete": "删掉这个声音",
+  "speechVoiceprintDeleteConfirm": "删掉后就认不出这位了。确定吗？",
+  "speechVoiceprintEnrollTitle": "录入声音",
+  "speechVoiceprintStepOne": "正常音量说点什么",
+  "speechVoiceprintStepTwo": "稍微远一点再说",
+  "speechVoiceprintStepThree": "带点背景音再说",
+  "speechVoiceprintStepHint": "不用念稿，像平时聊天那样就好",
+  "speechVoiceprintListening": "正在听…",
+  "speechVoiceprintTooQuiet": "太小声了，靠近一点",
+  "speechVoiceprintTooNoisy": "有点吵，换个安静些的地方",
+  "speechVoiceprintTooShort": "时长不够，再多说一会儿",
+  "speechVoiceprintGood": "刚好",
+  "speechVoiceprintNext": "下一步",
+  "speechVoiceprintRetryThis": "重录这一段",
+  "speechVoiceprintRetryThisHint": "已经收下 {count} 段，还差 {left} 段",
+  "@speechVoiceprintRetryThisHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "speechVoiceprintCancel": "取消",
+  "speechVoiceprintSaving": "正在比对…",
+  "speechVoiceprintSelfCheckFailed": "这段和前后差别太大，重录一次吧",
+  "speechVoiceprintSelfCheckFailedNum": "三段之间最不像的一条只有 {score}，低于 {need}。把最不像那遍重说一次",
+  "@speechVoiceprintSelfCheckFailedNum": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      },
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "speechVoiceprintDuplicate": "这好像已经录过了",
+  "speechVoiceprintDuplicateHint": "和「{name}」很像。要覆盖那一条，还是取消？",
+  "@speechVoiceprintDuplicateHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "speechVoiceprintOverwrite": "覆盖",
+  "speechVoiceprintUnsupported": "这台手机不支持声纹识别",
+  "speechVoiceprintStart": "开始录音",
+  "speechVoiceprintMeter": "实测：{ms} 秒 · 响度 {db} dB · 杂音 {noise}",
+  "@speechVoiceprintMeter": {
+    "placeholders": {
+      "ms": {
+        "type": "String"
+      },
+      "db": {
+        "type": "String"
+      },
+      "noise": {
+        "type": "String"
+      }
+    }
+  },
+  "speechVoiceprintDiagnostics": "声纹诊断",
+  "speechVoiceprintDiagTry": "录一句试试",
+  "speechVoiceprintDiagTryHint": "点一下，说一句话，立刻告诉你这句被判成什么、多少分。不用打电话。",
+  "speechVoiceprintDiagTryRecording": "录音中…请说话",
+  "speechVoiceprintDiagTryResult": "这句是 {verdict}",
+  "@speechVoiceprintDiagTryResult": {
+    "placeholders": {
+      "verdict": {
+        "type": "String"
+      }
+    }
+  },
+  "speechVoiceprintDiagTryScore": "相似度 {score}（判自己人的线 {accept}，判旁人的线 {reject}）",
+  "@speechVoiceprintDiagTryScore": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      },
+      "accept": {
+        "type": "String"
+      },
+      "reject": {
+        "type": "String"
+      }
+    }
+  },
+  "speechVoiceprintDiagSelfCheckRunning": "正在比对…",
+  "speechVoiceprintDiagSelfMin": "{score}",
+  "@speechVoiceprintDiagSelfMin": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "speechVoiceprintDiagTryShort": "说得太短，再来一次",
+  "speechVoiceprintDiagTryFail": "这段算不出声纹，重说一次",
+  "speechVoiceprintDiagNeedProfile": "先录一条声纹，再来试",
+  "speechVoiceprintDiagListTitle": "每一次判定",
+  "speechVoiceprintDiagOver": "插话时",
+  "speechVoiceprintDiagYou": "自己人",
+  "speechVoiceprintDiagOther": "旁人",
+  "speechVoiceprintDiagUnknown": "认不准",
+  "speechVoiceprintDiagClear": "清空记录",
+  "speechVoiceprintSource": "用哪一路声音",
+  "speechVoiceprintSourceCall": "通话",
+  "speechVoiceprintSourceWake": "唤醒",
+  "speechVoiceprintSourceUnprocessed": "未处理",
+  "speechVoiceprintSourceCallHint": "通话里带降噪，录这份用来打断。想让叫名字也认得，再录一份「唤醒」",
+  "speechVoiceprintSourceWakeHint": "唤醒时不降噪，录这份用来叫名字。要打断还需要一份「通话」",
+  "speechVoiceprintSourceUnprocessedHint": "规范上要求系统别处理这段信号。有的机器对第三方录音压得很低，这一路最可能拿到正常电平",
+  "speechVoiceprintPlayClip": "回放当时的录音",
+  "speechVoiceprintPlayable": "可回放",
+  "speechVoiceprintDiagRowHint": "录一句，当场看这句被判成什么、分数多少",
+  "speechVoiceprintEntry": "声纹录入",
+  "speechVoiceprintEntryHint": "录下你的声音；之后可以回放、改名或删掉",
+  "speechVoiceprintInCall": "通话进行中，先挂断再录",
+  "speechVoiceprintModelMissing": "声纹模型还没随包带上，录音和回放可用，但暂时算不出声纹",
+  "wakeSectionTitle": "唤醒词",
+  "wakeToggle": "叫它就醒来",
+  "wakeToggleHint": "说「{word}」直接开始通话",
+  "@wakeToggleHint": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "wakeToggleOn": "在听你叫它",
+  "wakeSectionFooter": "开着的时候麦克风一直占着，通知栏会有一条提示。后台能听声音，是因为挂了一条麦克风类型的前台服务；关掉就停。",
+  "wakeProblemMicBusy": "麦克风被别的应用占着",
+  "wakeProblemModel": "唤醒模型没能载入",
+  "wakeProblemService": "系统不让它在后台开麦克风",
+  "wakeSessionTitle": "叫醒后去哪",
+  "wakeSessionNew": "每回新开一间",
+  "wakeWordTitle": "唤醒词",
+  "wakeWordHint": "填中文，比如 你好肥鱼",
+  "wakeSensitivityTitle": "唤醒灵敏度",
+  "wakeSensitivityHint": "多像才算是叫它。叫不醒就调灵敏，老被误唤醒就调严格",
+  "wakeSensitivitySensitive": "灵敏",
+  "wakeSensitivityNormal": "标准",
+  "wakeSensitivityStrict": "严格"
 }

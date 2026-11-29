@@ -8,34 +8,47 @@ import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.github.ccch1mneyyy.dsh_app.nativemedia.KaldiFbank
+import io.github.ccch1mneyyy.dsh_app.nativemedia.MicArbiter
 import io.github.ccch1mneyyy.dsh_app.nativemedia.SpeakerGate
 import io.github.ccch1mneyyy.dsh_app.nativemedia.Thresholds
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /**
- * 声纹门控自己的 MethodChannel：`dsh/voiceprint`（规范 R3——fork 的声纹方法
- * 不进上游的 `dsh/speech`，那里只留上游原方法）。
+ * 声纹域的 MethodChannel：`dsh/voiceprint`（R3：fork 的 voiceprint* 方法从
+ * `dsh/speech` 拆出自成一条，上游通道只留原有方法）。注册点是
+ * [io.github.ccch1mneyyy.dsh_app.DshFlutterEngine] 的 `plugins.add` 一行
+ * （fork(voiceprint) 挂点）。
  *
- * 方法（与 fix 线同名，仅换通道）：
- *  - `voiceprintConfigure` {enabled, wake, allowOthers, level, bias, silence?, profiles[]}：
- *    下发白名单与门槛，人数变了门槛跟着重算（删人要回落）；
- *  - `voiceprintAccept` {accept?}：判定门槛的绝对覆盖值，null=回到按档位算；
- *  - `voiceprintEnabled` {enabled}：只翻开关，不动白名单；
- *  - `voiceprintAvailable`：等模型就绪再答（后台加载 28MB，主线程不等）；
- *  - `voiceprintDescribe`：此刻原生真正在用的门槛/静默参数/模型状态（诊断用）；
- *  - `voiceprintEmbed` {samples}：一段音频 → 归一化向量（录入流程的兜底路径）；
- *  - `voiceprintIsKnown` {samples}：这一段是不是录过的人（唤醒闸用）。
+ * 两个域共用这一个 handler（一条 MethodChannel 只有一个 handler；任务协调
+ * 2026-11-29：先落地者建通道、后者并入同一个 when）：
  *
- * 录入侧（record/level/probe/gainMeasure，依赖 VoiceprintRecorder）随录入
- * 任务并入这条通道，方法名不变。
+ *  - **录入域（MIC-98）**：`voiceprintRecordStart` / `voiceprintRecordStop`
+ *    （录音、回放片段、质量指标）、`voiceprintLevel`（实时电平）。
+ *  - **门控域（MIC-97）**：`voiceprintConfigure`（白名单与门槛下发，人数变
+ *    了门槛跟着重算）、`voiceprintAccept`（门槛绝对覆盖值）、
+ *    `voiceprintEnabled`（只翻开关）、`voiceprintDescribe`（诊断对照）、
+ *    `voiceprintEmbed`（向量兜底路径）、`voiceprintIsKnown`（唤醒闸）。
+ *  - `voiceprintAvailable`：门控域落地后按其交接约定升级为「原生 embedder
+ *    真的就绪」（等 warmUp 完成，最多几秒，不在主线程等）——比录入域
+ *    先前的「资产在不在」更严格，录入页据此提示不会变假。
  *
- * 判定结论不走 `dsh/speech` 的事件流，而是本通道的 `event` 回调（type
- * `speechJudge`）。上游 `dsh/speech` 因此一条声纹代码都不带。
+ * 判定事件 `speechJudge` 走本通道的 `event` 回调；`dsh/speech` 的事件流不带
+ * 声纹字段。门控的原生判定链与门槛曲线见 `nativemedia/SpeakerGate.kt`、
+ * `Thresholds.kt`；决策点见 `docs/design/voiceprint-gate-handoff.md`。
+ *
+ * 录入不设"通话中拒录"的原生守卫：fix 线看的是 SpeechPlugin 的私有
+ * `capture`，这里读不到也不该引 `dsh/speech` 的内部；同一守卫落在 Dart
+ * 录入页（读 callSurfaceProvider），行为一致。
  */
 class VoiceprintPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private lateinit var methods: MethodChannel
     private lateinit var context: Context
     private val main = Handler(Looper.getMainLooper())
+
+    /** 录入声纹时占着的麦克风（0 = 没占）。 */
+    private var mic = 0
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         context = binding.applicationContext
@@ -68,10 +81,73 @@ class VoiceprintPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         methods.setMethodCallHandler(null)
         Voiceprint.onVerdict = null
+        // 录入页销毁前会先调 stop；引擎整个拆掉时这里兜底收掉录音。
+        if (VoiceprintRecorder.active) {
+            val samples = runCatching { VoiceprintRecorder.stop() }.getOrDefault(FloatArray(0))
+            Log.i(TAG, "detached with an active recording: ${samples.size} samples dropped")
+        }
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            // ── 录入域（MIC-98）───────────────────────────────────────────
+            "voiceprintRecordStart" -> {
+                mic = MicArbiter.beginDictation()
+                // 录哪个音源：call（默认，带 AEC，和通话同分布）/ wake / raw / unprocessed。
+                // 同一句话在两种场景下电平差十几 dB，模板要分开录才认得准。
+                val which = VoiceprintRecorder.Source.of(call.argument<String>("source"))
+                result.success(VoiceprintRecorder.start(which))
+            }
+            "voiceprintRecordStop" -> {
+                val samples = VoiceprintRecorder.stop()
+                val token = mic
+                mic = 0
+                if (token != 0) MicArbiter.endDictation(token)
+                // 存一份原始音频。
+                //
+                // 用户提的：录进去的声纹能不能回放。之前只留了 192 维向量，
+                // 想听"当时到底录到了什么"没有办法——而这恰恰是排查
+                // "为什么认不出来"最需要的东西（比如录进去一半是空白）。
+                val clip = runCatching {
+                    val stamp = System.currentTimeMillis()
+                    val f = File(
+                        File(context.getExternalFilesDir(null), "voiceprint-clips").apply { mkdirs() },
+                        "vp-$stamp.wav",
+                    )
+                    writeWav(f, samples)
+                    f.absolutePath
+                }.getOrNull()
+                result.success(
+                    mapOf(
+                        "samples" to samples,
+                        "clip" to clip,
+                        "ms" to (samples.size * 1000L / VoiceprintRecorder.RATE),
+                        "loudness" to VoiceprintRecorder.loudness(samples),
+                        "noisiness" to VoiceprintRecorder.noisiness(samples),
+                        // 底噪与"说话时比环境高多少"，界面靠这个判断够不够。
+                        "floor" to VoiceprintRecorder.floor,
+                        "snr" to (VoiceprintRecorder.loudness(samples) - VoiceprintRecorder.floor),
+                    ),
+                )
+            }
+            "voiceprintLevel" -> result.success(
+                mapOf(
+                    "db" to VoiceprintRecorder.level,
+                    "floor" to VoiceprintRecorder.floor,
+                ),
+            )
+            "voiceprintAvailable" -> {
+                // 模型 28MB，加载要几百毫秒到几秒；问到的时候往往还没好。
+                // 等它就绪再回答，但不在主线程等。按录入域交接的约定
+                // （voiceprint-enroll-handoff），门控域落地后这里从
+                // 「资产在不在」升级为「原生 embedder 真的就绪」。
+                val done = result
+                Thread({
+                    val ok = Voiceprint.availableBlocking(context.assets)
+                    main.post { done.success(ok) }
+                }, "dsh-voiceprint-probe").apply { isDaemon = true }.start()
+            }
+            // ── 门控域（MIC-97）───────────────────────────────────────────
             "voiceprintConfigure" -> {
                 Voiceprint.warmUp(context.assets)
                 val raw = call.argument<List<Map<String, Any?>>>("profiles").orEmpty()
@@ -136,15 +212,6 @@ class VoiceprintPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 Voiceprint.pushCutoffs()
                 result.success(null)
             }
-            "voiceprintAvailable" -> {
-                // 模型 28MB，加载要几百毫秒到几秒；问到的时候往往还没好。
-                // 等它就绪再回答，但不在主线程等。
-                val done = result
-                Thread({
-                    val ok = Voiceprint.availableBlocking(context.assets)
-                    main.post { done.success(ok) }
-                }, "dsh-voiceprint-probe").apply { isDaemon = true }.start()
-            }
             "voiceprintDescribe" -> {
                 // 诊断页用：把原生此刻真正在用的门槛、静默参数、模型状态都报上去。
                 // 和设置页那份比对，就知道"改了的设置有没有送到原生"。
@@ -182,7 +249,37 @@ class VoiceprintPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }
     }
 
+    /**
+     * 44 字节 RIFF 头 + PCM16 数据，16k mono。
+     *
+     * fix 线用的是 SpeakerScreenTest.writeWav（实景测试域的文件，随诊断/构建任务
+     * 迁移）；这里自带一份，免得把 300 行的实景测试整个拖进来。两边若都要写
+     * wav，后续可统一进 nativemedia 的小工具。
+     */
+    private fun writeWav(f: File, samples: FloatArray) {
+        val dataBytes = samples.size * 2
+        val bytes = ByteBuffer.allocate(44 + dataBytes).order(ByteOrder.LITTLE_ENDIAN)
+        bytes.put("RIFF".toByteArray())
+        bytes.putInt(36 + dataBytes)
+        bytes.put("WAVE".toByteArray())
+        bytes.put("fmt ".toByteArray())
+        bytes.putInt(16)
+        bytes.putShort(1) // PCM
+        bytes.putShort(1) // mono
+        bytes.putInt(VoiceprintRecorder.RATE)
+        bytes.putInt(VoiceprintRecorder.RATE * 2) // byte rate
+        bytes.putShort(2) // block align
+        bytes.putShort(16) // bits per sample
+        bytes.put("data".toByteArray())
+        bytes.putInt(dataBytes)
+        for (v in samples) {
+            bytes.putShort((v.coerceIn(-1f, 1f) * 32767f).toInt().toShort())
+        }
+        f.writeBytes(bytes.array())
+    }
+
     companion object {
+        private const val TAG = "VoiceprintPlugin"
         private const val CHANNEL = "dsh/voiceprint"
     }
 }

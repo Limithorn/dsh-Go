@@ -18,10 +18,14 @@ import 'performance/refresh_rate.dart';
 import 'remote/remote_background.dart';
 import 'state/app_info.dart';
 import 'state/appearance_state.dart';
+// fork(wake): rootNavigatorKey + the injected call opener (MIC-100).
+import 'state/app_navigation.dart';
 import 'state/locale_state.dart';
 import 'state/notify_state.dart' show notifyChannelProvider;
 import 'state/star_prompt.dart' show starPromptGateProvider, starPromptProvider;
 import 'state/tile_style_state.dart';
+// fork(wake): the opener handed to the wake controller is openChatCall.
+import 'state/wake_state.dart' show WakeController;
 import 'ui/chat/dsh_ui/dsh_ui_model.dart' show DshUiAppAccent;
 import 'ui/chat/run_info.dart' show runActivityProvider;
 import 'ui/common/keyboard_motion.dart';
@@ -29,6 +33,10 @@ import 'ui/common/side_insets.dart';
 import 'ui/fx/bot_avatar/bot_avatar.dart' show BotAvatar;
 import 'ui/launch/launch_overlay.dart';
 import 'ui/shell/root_gate.dart';
+// fork(wake): the composition root hands openChatCall to the wake controller;
+// state/ may not import ui/ (test/arch/import_direction_test.dart), so this
+// registration lives here where imports are unrestricted.
+import 'ui/speech/voice_call_page.dart' show openChatCall;
 import 'ui/theme/theme.dart';
 import 'ui_config/ui_config_state.dart';
 import 'usage/usage_stats.dart';
@@ -92,6 +100,9 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
     // switch as an in-app setting; the app answers frames to run at the fastest rate
     // while it is actually drawing (see RefreshRateService).
     RefreshRateService.instance.start();
+    // fork(wake): 唤醒命中时把通话页推上来的入口在这里登记（组合根；wake_state
+    // 自己不 import ui）。开关没开就永远不会被调用。
+    WakeController.openCall = openChatCall;
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -244,6 +255,9 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
     return MaterialApp(
       title: AppInfo.name,
       debugShowCheckedModeBanner: false,
+      // fork(wake): the root navigator's key, so a wake hit can push the call page
+      // from outside any page (state/app_navigation.dart).
+      navigatorKey: rootNavigatorKey,
       theme: _light,
       darkTheme: _dark,
       themeMode: themeMode,

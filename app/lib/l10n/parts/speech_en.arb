@@ -183,5 +183,166 @@
   "speechCallVisualRing": "Ring",
   "speechCallVisualMono": "Line",
   "speechCallVisualGlass": "Orb",
-  "speechInsecure": "That service's address isn't https; the key can't be sent that way"
+  "speechInsecure": "That service's address isn't https; the key can't be sent that way",
+  "speechVoiceprintProfiles": "Enrolled voices",
+  "speechVoiceprintListTitle": "Enrolled voices",
+  "speechVoiceprintAdd": "Add a voice",
+  "speechVoiceprintFull": "Five at most",
+  "speechVoiceprintFullHint": "Delete one to record another",
+  "speechVoiceprintRecordedAt": "Added {date}",
+  "@speechVoiceprintRecordedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "speechVoiceprintRename": "Rename",
+  "speechVoiceprintDelete": "Delete this voice",
+  "speechVoiceprintDeleteConfirm": "She will no longer recognise this person. Delete it?",
+  "speechVoiceprintEnrollTitle": "Record a voice",
+  "speechVoiceprintStepOne": "Say something at your normal volume",
+  "speechVoiceprintStepTwo": "Now a little further away",
+  "speechVoiceprintStepThree": "Now with some background noise",
+  "speechVoiceprintStepHint": "No script — talk the way you normally would",
+  "speechVoiceprintListening": "Listening…",
+  "speechVoiceprintTooQuiet": "Too quiet — come a little closer",
+  "speechVoiceprintTooNoisy": "A bit noisy — somewhere quieter",
+  "speechVoiceprintTooShort": "Too short — keep talking a little longer",
+  "speechVoiceprintGood": "Good",
+  "speechVoiceprintNext": "Next",
+  "speechVoiceprintRetryThis": "Say this one again",
+  "speechVoiceprintRetryThisHint": "{count} kept, {left} to go",
+  "@speechVoiceprintRetryThisHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "speechVoiceprintCancel": "Cancel",
+  "speechVoiceprintSaving": "Comparing…",
+  "speechVoiceprintSelfCheckFailed": "That take differed a lot from the others — record it again",
+  "speechVoiceprintSelfCheckFailedNum": "The least consistent take scores {score}, below {need}. Say that one again",
+  "@speechVoiceprintSelfCheckFailedNum": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      },
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "speechVoiceprintDuplicate": "This sounds familiar",
+  "speechVoiceprintDuplicateHint": "It is very close to \"{name}\". Replace that one, or cancel?",
+  "@speechVoiceprintDuplicateHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "speechVoiceprintOverwrite": "Replace",
+  "speechVoiceprintUnsupported": "This phone cannot tell voices apart",
+  "speechVoiceprintStart": "Start recording",
+  "speechVoiceprintMeter": "{ms} s · {db} dB · noise {noise}",
+  "@speechVoiceprintMeter": {
+    "placeholders": {
+      "ms": {
+        "type": "String"
+      },
+      "db": {
+        "type": "String"
+      },
+      "noise": {
+        "type": "String"
+      }
+    }
+  },
+  "speechVoiceprintDiagnostics": "Voiceprint diagnostics",
+  "speechVoiceprintDiagTry": "Say a line",
+  "speechVoiceprintDiagTryHint": "Tap, say one sentence, and see what it is judged as and by how much. No call needed.",
+  "speechVoiceprintDiagTryRecording": "Recording… speak",
+  "speechVoiceprintDiagTryResult": "That was {verdict}",
+  "@speechVoiceprintDiagTryResult": {
+    "placeholders": {
+      "verdict": {
+        "type": "String"
+      }
+    }
+  },
+  "speechVoiceprintDiagTryScore": "Similarity {score} (own line {accept}, stranger line {reject})",
+  "@speechVoiceprintDiagTryScore": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      },
+      "accept": {
+        "type": "String"
+      },
+      "reject": {
+        "type": "String"
+      }
+    }
+  },
+  "speechVoiceprintDiagSelfCheckRunning": "Comparing…",
+  "speechVoiceprintDiagSelfMin": "{score}",
+  "@speechVoiceprintDiagSelfMin": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "speechVoiceprintDiagTryShort": "Too short — once more",
+  "speechVoiceprintDiagTryFail": "Could not read a voiceprint from that; try again",
+  "speechVoiceprintDiagNeedProfile": "Enrol a voiceprint first",
+  "speechVoiceprintDiagListTitle": "Every decision",
+  "speechVoiceprintDiagOver": "over her",
+  "speechVoiceprintDiagYou": "own voice",
+  "speechVoiceprintDiagOther": "stranger",
+  "speechVoiceprintDiagUnknown": "unsure",
+  "speechVoiceprintDiagClear": "Clear",
+  "speechVoiceprintSource": "Which input to record",
+  "speechVoiceprintSourceCall": "Call",
+  "speechVoiceprintSourceWake": "Wake",
+  "speechVoiceprintSourceUnprocessed": "Unprocessed",
+  "speechVoiceprintSourceCallHint": "The call path applies noise reduction; record this one for barge-in. Record a wake one too if you want wake-up to know you.",
+  "speechVoiceprintSourceWakeHint": "The wake path has no noise reduction; this one is for calling her by name. Barge-in still needs a call template.",
+  "speechVoiceprintSourceUnprocessedHint": "Asks the system to leave the signal untouched. Some phones feed third-party apps very low levels; this path is the most likely to get a normal one.",
+  "speechVoiceprintPlayClip": "Play the recorded clip",
+  "speechVoiceprintPlayable": "playable",
+  "speechVoiceprintDiagRowHint": "Record one line and see right away who it is taken for, and the score",
+  "speechVoiceprintEntry": "Voiceprint enrollment",
+  "speechVoiceprintEntryHint": "Record your voice; play it back, rename or delete it later",
+  "speechVoiceprintInCall": "A call is running; end it before recording",
+  "speechVoiceprintModelMissing": "The speaker model is not bundled yet; recording and playback work, but no voiceprint can be computed for now",
+  "wakeSectionTitle": "Wake word",
+  "wakeToggle": "Wake it by name",
+  "wakeToggleHint": "Say \"{word}\" to start a call",
+  "@wakeToggleHint": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "wakeToggleOn": "Listening for your name",
+  "wakeSectionFooter": "While this is on the microphone stays open and a notification stays in the shade. Listening in the background needs a microphone-type foreground service; turning it off stops it.",
+  "wakeProblemMicBusy": "Another app is holding the microphone",
+  "wakeProblemModel": "The wake model could not be loaded",
+  "wakeProblemService": "The system refused the microphone in the background",
+  "wakeSessionTitle": "After it wakes",
+  "wakeSessionNew": "A new conversation each time",
+  "wakeWordTitle": "Wake word",
+  "wakeWordHint": "Chinese, e.g. 你好肥鱼",
+  "wakeSensitivityTitle": "Wake sensitivity",
+  "wakeSensitivityHint": "How close it must be to count as calling it. Raise it if it wakes too easily, lower it if it does not hear you",
+  "wakeSensitivitySensitive": "Sensitive",
+  "wakeSensitivityNormal": "Normal",
+  "wakeSensitivityStrict": "Strict"
 }

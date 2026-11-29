@@ -2,6 +2,10 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../speech/voiceprint_log.dart'
+    show JudgedSample, VoiceprintKind, voiceprintLogProvider;
 
 /// 声纹门控的 Dart 面：MethodChannel `dsh/voiceprint`（fork 自有通道，规范 R3——
 /// 声纹方法不进上游的 `dsh/speech`，那边只留上游原方法）。
@@ -72,9 +76,9 @@ class GateProfile {
       };
 }
 
-/// 原生判定的一次结论（`speechJudge` 事件）。
-enum VoiceprintVerdictKind { you, other, unknown }
-
+/// 原生判定的一次结论（`speechJudge` 事件）。[VoiceprintKind] 复用录入域
+/// `voiceprint_log.dart` 的那份（MIC-98 落地时的约定：三值一条 parse，
+/// 谁先落听谁的，等价）。
 class VoiceprintVerdict {
   const VoiceprintVerdict({
     required this.kind,
@@ -83,7 +87,7 @@ class VoiceprintVerdict {
     this.matched,
   });
 
-  final VoiceprintVerdictKind kind;
+  final VoiceprintKind kind;
 
   /// 与全部模板余弦的最大值。
   final double score;
@@ -95,19 +99,13 @@ class VoiceprintVerdict {
   final String? matched;
 
   /// 离线解析（规范 R6：不依赖真机就能钉住协议形状）。
+  /// 协议外的 verdict 一律按 unknown 处理（与原生 fail-open 的立场一致）。
   static VoiceprintVerdict? parse(Object? args) {
     if (args is! Map) return null;
     if (args['type'] != 'speechJudge') return null;
-    final kind = switch (args['verdict']) {
-      'you' => VoiceprintVerdictKind.you,
-      'other' => VoiceprintVerdictKind.other,
-      'unknown' => VoiceprintVerdictKind.unknown,
-      _ => null,
-    };
-    if (kind == null) return null;
     final rawScore = args['score'];
     return VoiceprintVerdict(
-      kind: kind,
+      kind: VoiceprintKind.parse(args['verdict']),
       score: rawScore is num ? rawScore.toDouble() : -1,
       overPlayback: args['over'] == true,
       matched: args['matched'] as String?,
@@ -210,3 +208,24 @@ class VoiceprintChannel {
     }
   }
 }
+
+// fork(voiceprint): MIC-97 判定事件链落地后的进水口——MIC-98 的交接里说
+// 「判定链接上事件后才有人往里写」，就是这里把 speechJudge 事件记进
+// 录入域的判定日志（校准阈值看真实分布用）。谁要看日志谁 watch：诊断页
+// 已接；想要通话全程都采到，在 MIC-102 的通话前推送处再 watch 一次即可。
+final voiceprintVerdictTapProvider = Provider<StreamSubscription<VoiceprintVerdict>>((ref) {
+  VoiceprintChannel.hookEvents();
+  final sub = VoiceprintChannel.verdicts.listen((v) {
+    ref.read(voiceprintLogProvider.notifier).add(
+          JudgedSample(
+            kind: v.kind,
+            score: v.score,
+            at: DateTime.now(),
+            over: v.overPlayback,
+            matched: v.matched,
+          ),
+        );
+  });
+  ref.onDispose(sub.cancel);
+  return sub;
+});

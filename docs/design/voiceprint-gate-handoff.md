@@ -121,15 +121,13 @@ P1 待办仍然有效，本次**没有**补，理由：改 fbank 分布 = 模型
 ×2 段、TTS 回声片段标 playingBoost）仍是标定的前置——在此之前所有阈值微调
 只当占位。真机验收（见 §四）顺带采这批数据最划算。
 
-### D3：录入侧增益怎么跟通话同分布 —— 留给 04（MIC-98）
+### D3：录入侧增益怎么跟通话同分布 —— **已解（2026-11-29 合并时闭环）**
 
 模板要和通话判定同分布：通话链路的增益是 `CallAudioSettings.micGain`
 （05 行，`callStart` 可选键）。`VoiceprintRecorder`（04 的 A 区）在 fix 线乘
-的是 `Voiceprint.fixedGain`——本次已删（§二）。04 落地时录入路径应直接用
-`CallAudioSettings.applyGain`（或同一键），否则「量出来 ×8、通话里还是 ×1」
-式的不一致会让分数系统性偏低。**通道**已就位：04 的 record/level/probe/
-gainMeasure 方法名不变，直接往 `VoiceprintPlugin.kt` 加 case（文件里有预留
-注释位）。
+的是 `Voiceprint.fixedGain`——本次已删（§二）。**MIC-98 的录入链独立做了
+同一决策**：`VoiceprintRecorder` 直接乘 `CallAudioSettings.applyGain`
+（见其 handoff §二「增益统一」），模板与判定同放大来源，此决策点关闭。
 
 ### D4：warmUp 的时机语义 —— 已改，注意行为差异
 
