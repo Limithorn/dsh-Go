@@ -62,11 +62,21 @@
 
 - 设备本身（2026-11-29 无线 adb 复核）：`XQ-CQ72`，**Android 14（SDK 34）**，build `64.2.A.2.224`；
   早期交接写的 "Android 13" 已过时。系统效果库里有 Qualcomm Fluence 的 AEC/NS
-  （`dumpsys media.audio_flinger` 的 `audio_pre_processing`），当前没有活动 effect chain。
-  这条对方案很关键：MIC-99 已记录 Android 14 常把效果器挪进 HAL，`AcousticEchoCanceler`
-  可能 `create` 成功但 `enabled` 读回 false——正好落在四层诊断的第三/第四层，不能只看 `aec=true`。
+  （`dumpsys media.audio_flinger` 的 `audio_pre_processing`）；未通话时没有活动 effect chain。
+- **一次真实通话的抓取（2026-11-29 12:25–12:27，无线 adb）**：AI 声音是 `MediaPlayer`，
+  `usage=USAGE_MEDIA / content=CONTENT_TYPE_SPEECH / 24000 Hz mono`（`dumpsys audio`），
+  `VqeService` 记录对应输出 AudioTrack session `1137 / 1145 / 1153`；采集是 16 kHz mono 的
+  `audio-record-voip`，session `1113`，uid/pid `10497/12588`（本 App）。`dumpsys
+  media.audio_flinger` 的 `Input thread … type 3 (RECORD)` 上挂着 `1 Effect Chains /
+  2 effects for session 1113：Acoustic Echo Canceler + Noise Suppression`（12:26:38、12:26:54、
+  12:27:10 三次快照都在）；路由 `setCommunicationRouteForClient … type:speaker`（外放）。
+  **所以这台 Android 14 上系统 AEC/NS 确实挂进了录音线程，不是"没开"**——问题只能出在
+  "它消的是不是这条媒体播放"或残余/门限。拆链时 HAL 还报了 `pal_add_remove_effect … status
+  -22` 与 `EffectHAL … SET_CONFIG Invalid argument`，说明 HAL 侧效果链路并不完全干净，
+  不能把"链上有 AEC"当成"消得掉"。
 - 手机上装的是 1.4.1（versionCode `11290141` = 2026-11-29 01:41 构建，早于 02:21 的 MIC-101 音量
-  修复，也没有软件 AEC）；本轮没有活动通话，只拿到静态事实，运行时数据仍缺。
+  修复，也没有软件 AEC）。这次通话是否仍"自己打断"需听感确认（D5）；若仍复现，"AEC 在链上
+  也不够用"就成了下一步做软件 AEC 的直接依据。
 - `VOICE_COMMUNICATION` 人声峰值曾只有 **−74.1 dBFS**，同一麦克风走 `VOICE_RECOGNITION`
   是 **−20.8 dBFS**（差 53 dB）；`MIC` 又在两者之间。所以 fix 线在软件 AEC 模式下固定用
   `VOICE_RECOGNITION` + 自建消除，不挂系统 effect，避免两套消除器打架。
@@ -91,9 +101,9 @@
 
 ## 已排除（别重走）
 
-- **只把系统 AEC/NS 打开**：Xperia 上开了仍自打断（你自己的复现）；13/14 还有 effect 空壳、
-  HAL 内建两种路径，开关成功 ≠ 真在消。`AecSupport` 的四层诊断可以继续用来"说明状态"，
-  不能当解决方案。
+- **只把系统 AEC/NS 打开**：本机实测它们确实挂在录音线程的 effect chain 上（session 1113，
+  AEC + NS），不是你"没开"；13/14 还有 effect 空壳、HAL 内建两种路径，挂在链上 ≠ 消得干净。
+  `AecSupport` 的四层诊断可以继续用来"说明状态"，不能当解决方案。
 - **只提高播放期门槛**：已经从 15 dB 提到 24/30 dB、−40 dBFS 绝对下限、200 ms 持续、
   400 ms 静默期；再抬就会把真人插话一起挡掉，而满音量回声仍可能越线。门槛是保底，不是消除。
 - **用 `AudioPlaybackCapture` 抓自己 App 的播放当参考**：需要 `MediaProjection` 用户授权
@@ -201,9 +211,10 @@
   `gainDb` 数据再定（现有数据只有离线合成信号）。
 - **D4（与 MIC-97/98 的顺序）**：建议 AEC 先落地，声纹作为补强；顺序反了会重复踩"低分 OTHER
   被放行"的坑。
-- **D5（未取证）**：Xperia 已能通过无线 adb 连上（`XQ-CQ72`，Android 14）；缺的是**运行时通话数据**
-  ——当前装的 1.4.1 没有 AEC 诊断页，需等 MIC-99 构建，或抓一次真实通话的 `logcat`。M2/M3 的
-  读数仍必须在 Xperia 上做，不能用 Pixel 4 代替。
+- **D5（待确认）**：已抓到一次通话的 AEC 链、路由与播放/采集 session，但还缺两件事：
+  ① 这通里 AI 是否仍"自己打断"（听感确认，决定是"AEC 不够用"还是"这次没复现，要按音量/距离
+  复测 3 次"）；② `gainDb`/ERLE 这类量化读数——当前装的 1.4.1 没有 AEC 诊断页，要等 MIC-99
+  构建。M2/M3 的读数仍必须在 Xperia 上做，不能用 Pixel 4 代替。
 
 ## 参考
 
