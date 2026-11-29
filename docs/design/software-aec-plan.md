@@ -3,7 +3,8 @@
 > MIC-107 调研，2026-11-29。基线 self-dev `aefa48510`。
 > 参考实现：`fix/mic-source-unify` 线的 `AecSupport.kt` / `AecReference.kt` / `SoftwareAec.kt` /
 > `EchoTone.kt` / `MicSource.kt`，真机清单 `fix/mic-source-unify:docs/testing/voice-aec-field-probe.md`。
-> 设备线索：Xperia（`QV770CNME9`，Android 13，fix 线实测）、Pixel 4（Android 13，本机 adb 可达）。
+> 设备：Xperia `XQ-CQ72`（序列号 `QV770CNME9`，Android 14 / SDK 34，build `64.2.A.2.224`，2026-11-29
+> 无线 adb 复核）、Pixel 4（Android 13，USB）。
 > 本件回答"要怎么做"，不改代码；落地拆给 MIC-99（AEC 双路）和一个新的**播放侧**任务。
 > 规范依据：`docs/design/fork-modularity-standard.md`（R1–R10）、`docs/design/fork-seams.md` 第 05 行。
 
@@ -57,8 +58,15 @@
 - `companion_voice` 在通话中已经会通过 `SpeakerOut(onPlaying:)` → `callPlaying{on}` 把
   "别人在放音"告诉原生，所以门槛切到播放期分支是通的；问题在回声本身没被消掉。
 
-**Xperia 上的实测（fix 线，2026-11-24/25）**
+**Xperia 上的实测（fix 线，2026-11-24/25 + 2026-11-29 设备复核）**
 
+- 设备本身（2026-11-29 无线 adb 复核）：`XQ-CQ72`，**Android 14（SDK 34）**，build `64.2.A.2.224`；
+  早期交接写的 "Android 13" 已过时。系统效果库里有 Qualcomm Fluence 的 AEC/NS
+  （`dumpsys media.audio_flinger` 的 `audio_pre_processing`），当前没有活动 effect chain。
+  这条对方案很关键：MIC-99 已记录 Android 14 常把效果器挪进 HAL，`AcousticEchoCanceler`
+  可能 `create` 成功但 `enabled` 读回 false——正好落在四层诊断的第三/第四层，不能只看 `aec=true`。
+- 手机上装的是 1.4.1（versionCode `11290141` = 2026-11-29 01:41 构建，早于 02:21 的 MIC-101 音量
+  修复，也没有软件 AEC）；本轮没有活动通话，只拿到静态事实，运行时数据仍缺。
 - `VOICE_COMMUNICATION` 人声峰值曾只有 **−74.1 dBFS**，同一麦克风走 `VOICE_RECOGNITION`
   是 **−20.8 dBFS**（差 53 dB）；`MIC` 又在两者之间。所以 fix 线在软件 AEC 模式下固定用
   `VOICE_RECOGNITION` + 自建消除，不挂系统 effect，避免两套消除器打架。
@@ -193,8 +201,9 @@
   `gainDb` 数据再定（现有数据只有离线合成信号）。
 - **D4（与 MIC-97/98 的顺序）**：建议 AEC 先落地，声纹作为补强；顺序反了会重复踩"低分 OTHER
   被放行"的坑。
-- **D5（未取证）**：本轮 Xperia 未连接到本机（adb 只有 Pixel 4），所有 Xperia 结论来自 fix 线
-  记录；M2/M3 的读数必须在 Xperia 上复测，不能用 Pixel 4 代替。
+- **D5（未取证）**：Xperia 已能通过无线 adb 连上（`XQ-CQ72`，Android 14）；缺的是**运行时通话数据**
+  ——当前装的 1.4.1 没有 AEC 诊断页，需等 MIC-99 构建，或抓一次真实通话的 `logcat`。M2/M3 的
+  读数仍必须在 Xperia 上做，不能用 Pixel 4 代替。
 
 ## 参考
 
