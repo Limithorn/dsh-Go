@@ -280,3 +280,20 @@ VAD 只看概率、不看电平，于是 −60 的残余也能开话。修复：
 （`enhance`/`softwareAec`/`aecLevelDb`/`micGain`）、以及既有的 `CallCapture`/`NeuralGate`/`PcmStream`/
 `CompanionVoicePlugin` 挂点。`CallSettings` 不再新增字段（上一版加过的三个已移出，遵守 R5）；
 原生缺省值就是上游行为（`enhance=false`、无门限、增益 1），老调用方不传键也不变。
+
+## MIC-99 是否还需要（2026-11-29 评估）
+
+**按原计划不必再做。** MIC-99 的核心（D4 参考信号、软件 AEC 骨架、CallCapture 挂点、Xperia
+自打断/插话验收）已由 MIC-107 在 self-dev 落地：参考来自 `CallClipPlayer` 的解码 PCM 和
+`PcmStream.write`；`AecReference`/`SoftwareAec` 已移植并修正首帧发散；`CallCapture` 在电平/判决前
+过 AEC；设置里有「通话增强」开关/门限/增益。真机结论：这台 Xperia 的系统 AEC 已把媒体回声压到
+约 −60 dBFS，软件 AEC 没有相干参考（`frames` 0~1），自打断的根因是 Silero VAD 把 −60 当人声，
+已用播放期电平门修好——AEC 并未参与。
+
+MIC-99 里仍可能有价值、但都不必现在做的部分：
+
+- `MicSource`：Xperia 上 VC 比 VR 低约 53 dB，若哪天识别明显听不清再做；
+- `AecSupport` 四层诊断 / `EchoTone` / `VoiceProbe` / 诊断页：属于 MIC-103 取证体系；
+- AES 残余抑制：还没有"系统 AEC 之后仍漏回声"的实测机型。
+
+建议把 MIC-99 归档为 **superseded by MIC-107**；需要输入源或诊断时另开小任务，不再搬旧线整套。
