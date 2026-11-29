@@ -20814,6 +20814,34 @@ class L10nZh extends L10n {
   String get speechCallSettings => '通话设置';
 
   @override
+  String get speechCallAec => '软件回声消除';
+
+  @override
+  String get speechCallAecHint => '通话里把她的声音解码成 PCM 做参考，在系统 AEC 之外再消一层；关掉就只用系统 AEC';
+
+  @override
+  String get speechCallAecLevel => '回声门限';
+
+  @override
+  String get speechCallAecLevelHint => '播放时低于这个电平不算人声，防止她被自己的回声打断；调高更保险，但小声插话更难';
+
+  @override
+  String speechCallAecLevelValue(String db) {
+    return '$db dBFS';
+  }
+
+  @override
+  String get speechCallMicGain => '麦克风增益';
+
+  @override
+  String get speechCallMicGainHint => '放大通话采集（回声消除之后、识别之前）；听不清你说话时用';
+
+  @override
+  String speechCallMicGainValue(String gain) {
+    return '$gain×';
+  }
+
+  @override
   String get speechCallPause => '停顿多久算说完';
 
   @override

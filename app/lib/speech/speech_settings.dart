@@ -143,6 +143,9 @@ class CallSettings {
     this.cue = true,
     this.visual = CallVisual.glass,
     this.pause = CallPause.normal,
+    this.softwareAec = true,
+    this.aecLevelDb = -42,
+    this.micGain = 1,
   });
 
   /// Speaking over her stops her (else what is said while she talks is ignored).
@@ -167,6 +170,15 @@ class CallSettings {
   /// How long a pause ends what the person says.
   final CallPause pause;
 
+  /// Decode the AI's call voice to PCM and run the software echo canceller.
+  final bool softwareAec;
+
+  /// Below this level a voice does not count as the person while the AI plays.
+  final double aecLevelDb;
+
+  /// Applied to the call microphone after AEC, before level and recognition.
+  final double micGain;
+
   CallSettings copyWith({
     bool? bargeIn,
     bool? spoken,
@@ -176,6 +188,9 @@ class CallSettings {
     bool? cue,
     CallVisual? visual,
     CallPause? pause,
+    bool? softwareAec,
+    double? aecLevelDb,
+    double? micGain,
   }) => CallSettings(
     bargeIn: bargeIn ?? this.bargeIn,
     spoken: spoken ?? this.spoken,
@@ -185,6 +200,9 @@ class CallSettings {
     cue: cue ?? this.cue,
     visual: visual ?? this.visual,
     pause: pause ?? this.pause,
+    softwareAec: softwareAec ?? this.softwareAec,
+    aecLevelDb: aecLevelDb ?? this.aecLevelDb,
+    micGain: micGain ?? this.micGain,
   );
 }
 
@@ -213,6 +231,9 @@ class CallSettingsController extends Notifier<CallSettings> {
         cue: json['cue'] != false,
         visual: CallVisual.values.asNameMap()[json['visual']] ?? CallVisual.glass,
         pause: CallPause.values.asNameMap()[json['pause']] ?? CallPause.normal,
+        softwareAec: json['softwareAec'] != false,
+        aecLevelDb: (json['aecLevelDb'] as num?)?.toDouble() ?? -42,
+        micGain: (json['micGain'] as num?)?.toDouble() ?? 1,
       );
     } on Object {
       // Defaults for this run.
@@ -253,6 +274,9 @@ class CallSettingsController extends Notifier<CallSettings> {
         'cue': next.cue,
         'visual': next.visual.name,
         'pause': next.pause.name,
+        'softwareAec': next.softwareAec,
+        'aecLevelDb': next.aecLevelDb,
+        'micGain': next.micGain,
       }),
     );
   }

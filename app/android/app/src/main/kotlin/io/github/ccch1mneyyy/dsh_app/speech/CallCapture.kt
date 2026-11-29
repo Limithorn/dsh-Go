@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.SystemClock
 import android.util.Log
 import io.github.ccch1mneyyy.dsh_app.voice.StreamingPcm
+import io.github.ccch1mneyyy.dsh_app.nativemedia.CallAudioSettings
 import io.github.ccch1mneyyy.dsh_app.nativemedia.SpeechGate
 import io.github.ccch1mneyyy.dsh_app.nativemedia.TurnGate
 import io.github.ccch1mneyyy.dsh_app.nativemedia.TurnPause
@@ -175,6 +176,7 @@ class CallCapture(
                 // Software AEC first: level, gate and the utterance must all see the same signal —
                 // the person's voice plus whatever echo the platform canceller left.
                 SoftwareAec.processCapture(frame)
+                CallAudioSettings.applyGain(frame)
                 if (++aecFrames % 100 == 0) Log.i("SoftwareAec", "capture ${SoftwareAec.report()}")
                 val level = SpeechGate.levelOf(frame, frame.size)
                 pcmTap?.let { tap ->

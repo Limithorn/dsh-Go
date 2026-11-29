@@ -146,8 +146,19 @@ class SpeechAudio {
   /// Stream [id] quieter while the person may be speaking over it, or back to full.
   Future<void> duck(String id, bool on) => _invoke<void>('duck', {'id': id, 'on': on});
 
-  Future<CallStart> startCall({required bool bargeIn, CallPause pause = CallPause.normal}) async =>
-      switch (await _invoke<String>('callStart', {'bargeIn': bargeIn, 'pause': pause.name})) {
+  Future<CallStart> startCall({
+    required bool bargeIn,
+    CallPause pause = CallPause.normal,
+    bool softwareAec = true,
+    double aecLevelDb = -42,
+    double micGain = 1,
+  }) async => switch (await _invoke<String>('callStart', {
+    'bargeIn': bargeIn,
+    'pause': pause.name,
+    'softwareAec': softwareAec,
+    'aecLevelDb': aecLevelDb,
+    'micGain': micGain,
+  })) {
         'ok' => CallStart.ok,
         'permission' => CallStart.permission,
         'microphone' => CallStart.microphone,

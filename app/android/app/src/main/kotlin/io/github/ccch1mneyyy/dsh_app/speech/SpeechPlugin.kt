@@ -17,6 +17,7 @@ import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import io.github.ccch1mneyyy.dsh_app.nativemedia.CallAudioSettings
 import io.github.ccch1mneyyy.dsh_app.nativemedia.MicArbiter
 import io.github.ccch1mneyyy.dsh_app.nativemedia.NativeTrial
 import io.github.ccch1mneyyy.dsh_app.nativemedia.SpeechGates
@@ -120,7 +121,13 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
                 result.success(null)
             }
             "callStart" -> result.success(
-                startCall(call.argument<Boolean>("bargeIn") ?: true, TurnPause.of(call.argument<String>("pause"))),
+                startCall(
+                    call.argument<Boolean>("bargeIn") ?: true,
+                    TurnPause.of(call.argument<String>("pause")),
+                    call.argument<Boolean>("softwareAec") ?: true,
+                    call.argument<Double>("aecLevelDb") ?: -42.0,
+                    call.argument<Double>("micGain") ?: 1.0,
+                ),
             )
             "callPause" -> {
                 capture?.pause = TurnPause.of(call.argument<String>("pause"))
@@ -221,12 +228,22 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
 
     // ── Calls ─────────────────────────────────────────────────────────────
 
-    private fun startCall(bargeIn: Boolean, pause: TurnPause): String {
+    private fun startCall(
+        bargeIn: Boolean,
+        pause: TurnPause,
+        softwareAec: Boolean = true,
+        aecLevelDb: Double = -42.0,
+        micGain: Double = 1.0,
+    ): String {
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             return "permission"
         }
         endCall()
         mic = MicArbiter.beginDictation()
+        CallAudioSettings.softwareAec = softwareAec
+        CallAudioSettings.playbackLevelDb = aecLevelDb.coerceIn(-70.0, -20.0)
+        CallAudioSettings.micGain = micGain.toFloat().coerceIn(1f, 8f)
+        SoftwareAec.setEnabled(softwareAec)
         SoftwareAec.begin()
         val marks = NativeTrial.marks(context.getSharedPreferences("speech_native", Context.MODE_PRIVATE))
         val c = CallCapture(main, captureListener) { SpeechGates.create(context.assets, it, marks) }

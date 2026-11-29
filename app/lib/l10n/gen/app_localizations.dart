@@ -38286,6 +38286,54 @@ abstract class L10n {
   /// **'通话设置'**
   String get speechCallSettings;
 
+  /// No description provided for @speechCallAec.
+  ///
+  /// In zh, this message translates to:
+  /// **'软件回声消除'**
+  String get speechCallAec;
+
+  /// No description provided for @speechCallAecHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'通话里把她的声音解码成 PCM 做参考，在系统 AEC 之外再消一层；关掉就只用系统 AEC'**
+  String get speechCallAecHint;
+
+  /// No description provided for @speechCallAecLevel.
+  ///
+  /// In zh, this message translates to:
+  /// **'回声门限'**
+  String get speechCallAecLevel;
+
+  /// No description provided for @speechCallAecLevelHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放时低于这个电平不算人声，防止她被自己的回声打断；调高更保险，但小声插话更难'**
+  String get speechCallAecLevelHint;
+
+  /// No description provided for @speechCallAecLevelValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'{db} dBFS'**
+  String speechCallAecLevelValue(String db);
+
+  /// No description provided for @speechCallMicGain.
+  ///
+  /// In zh, this message translates to:
+  /// **'麦克风增益'**
+  String get speechCallMicGain;
+
+  /// No description provided for @speechCallMicGainHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'放大通话采集（回声消除之后、识别之前）；听不清你说话时用'**
+  String get speechCallMicGainHint;
+
+  /// No description provided for @speechCallMicGainValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'{gain}×'**
+  String speechCallMicGainValue(String gain);
+
   /// No description provided for @speechCallPause.
   ///
   /// In zh, this message translates to:

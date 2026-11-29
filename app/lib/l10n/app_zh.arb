@@ -12379,6 +12379,28 @@
   "speechCallEarpiece": "听筒",
   "speechBackdropTitle": "通话背景",
   "speechCallSettings": "通话设置",
+  "speechCallAec": "软件回声消除",
+  "speechCallAecHint": "通话里把她的声音解码成 PCM 做参考，在系统 AEC 之外再消一层；关掉就只用系统 AEC",
+  "speechCallAecLevel": "回声门限",
+  "speechCallAecLevelHint": "播放时低于这个电平不算人声，防止她被自己的回声打断；调高更保险，但小声插话更难",
+  "speechCallAecLevelValue": "{db} dBFS",
+  "@speechCallAecLevelValue": {
+    "placeholders": {
+      "db": {
+        "type": "String"
+      }
+    }
+  },
+  "speechCallMicGain": "麦克风增益",
+  "speechCallMicGainHint": "放大通话采集（回声消除之后、识别之前）；听不清你说话时用",
+  "speechCallMicGainValue": "{gain}×",
+  "@speechCallMicGainValue": {
+    "placeholders": {
+      "gain": {
+        "type": "String"
+      }
+    }
+  },
   "speechCallPause": "停顿多久算说完",
   "speechCallPauseQuick": "快",
   "speechCallPauseNormal": "适中",

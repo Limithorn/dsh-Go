@@ -76,7 +76,15 @@ abstract class CallConversation {
 
 /// The person's choices for a call: speaking over her stops her; the
 /// loudspeaker or the earpiece; [spokenHint] goes before the first message.
-typedef CallChoices = ({bool bargeIn, bool speaker, String? spokenHint, CallPause pause});
+typedef CallChoices = ({
+  bool bargeIn,
+  bool speaker,
+  String? spokenHint,
+  CallPause pause,
+  bool softwareAec,
+  double aecLevelDb,
+  double micGain,
+});
 
 /// One exchange of the call as it reads: what the person said, and her reply
 /// as far as it is known (all of it, or, [cut], as far as she got).
@@ -135,6 +143,9 @@ class VoiceCallController extends ChangeNotifier {
   final Future<CallChoices> Function() choices;
   bool _bargeIn = true;
   CallPause _pause = CallPause.normal;
+  bool _softwareAec = true;
+  double _aecLevelDb = -42;
+  double _micGain = 1;
 
   /// Put before the call's first message: asks for short spoken answers.
   String? _spokenHint;
@@ -264,6 +275,9 @@ class VoiceCallController extends ChangeNotifier {
     if (_disposed || _phase == CallPhase.ended) return;
     _bargeIn = chosen.bargeIn;
     _pause = chosen.pause;
+    _softwareAec = chosen.softwareAec;
+    _aecLevelDb = chosen.aecLevelDb;
+    _micGain = chosen.micGain;
     if (!audio.requiresSpeakerAck) _speaker = chosen.speaker;
     _spokenHint = chosen.spokenHint;
     notifyListeners();
@@ -294,7 +308,13 @@ class VoiceCallController extends ChangeNotifier {
     unawaited(const DiagnosticsChannel().recordVoiceStage('preparing'));
     final started = audio.requiresSpeakerAck
         ? await audio.startCallMuted(bargeIn: _bargeIn, pause: _pause, muted: _muted)
-        : await audio.startCall(bargeIn: _bargeIn, pause: _pause);
+        : await audio.startCall(
+            bargeIn: _bargeIn,
+            pause: _pause,
+            softwareAec: _softwareAec,
+            aecLevelDb: _aecLevelDb,
+            micGain: _micGain,
+          );
     if (_disposed || _phase == CallPhase.ended) {
       // OH already retired this native generation in _end. Its old success
       // acknowledgement must not issue a global stop after a newer call starts.

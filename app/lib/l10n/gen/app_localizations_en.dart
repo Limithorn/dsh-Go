@@ -22011,6 +22011,37 @@ class L10nEn extends L10n {
   String get speechCallSettings => 'Call settings';
 
   @override
+  String get speechCallAec => 'Software echo cancellation';
+
+  @override
+  String get speechCallAecHint =>
+      'Decode her call voice to PCM as a reference and cancel one more layer on top of the system AEC; off uses the system canceller alone';
+
+  @override
+  String get speechCallAecLevel => 'Echo gate';
+
+  @override
+  String get speechCallAecLevelHint =>
+      'While she speaks, audio below this level is not taken for a person, so her own echo cannot stop her; higher is safer but misses quiet interruptions';
+
+  @override
+  String speechCallAecLevelValue(String db) {
+    return '$db dBFS';
+  }
+
+  @override
+  String get speechCallMicGain => 'Microphone gain';
+
+  @override
+  String get speechCallMicGainHint =>
+      'Amplifies the call microphone after echo cancellation and before recognition; use it when you are hard to hear';
+
+  @override
+  String speechCallMicGainValue(String gain) {
+    return '$gain×';
+  }
+
+  @override
   String get speechCallPause => 'Pause before she answers';
 
   @override

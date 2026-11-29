@@ -72,7 +72,7 @@ class NeuralGate(
             // Silero hears the TTS echo as speech even at −60 dBFS (Xperia field log:
             // speechStart over=true with micDb −60 / refDb −14). During playback a voice also has
             // to be loud enough to be a person next to the phone, not the speaker's residue.
-            val loudEnough = !playing || levelDb >= PLAY_LEVEL_DB
+            val loudEnough = !playing || levelDb >= CallAudioSettings.playbackLevelDb
             loudSamples = if (voice && loudEnough) loudSamples + frame.size else 0
             if (loudSamples < if (playing) PLAY_START_SAMPLES else START_SAMPLES) return SpeechGate.Edge.NONE
             speaking = true
@@ -190,7 +190,7 @@ class NeuralGate(
         const val THRESHOLD = 0.5f
         const val PLAY_THRESHOLD = 0.7f
         const val PLAY_NO_AEC_THRESHOLD = 0.85f
-        /** During playback a real voice must also clear this; the TTS residue sits far below it. */
+        /** Default for [CallAudioSettings.playbackLevelDb]; the settings page overrides it per call. */
         const val PLAY_LEVEL_DB = -42.0
         private const val END_THRESHOLD = 0.5f
         private const val START_SAMPLES = RATE * 120 / 1000

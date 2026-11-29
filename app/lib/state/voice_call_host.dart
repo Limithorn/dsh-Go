@@ -296,6 +296,9 @@ VoiceCallController makeChatCallController(
         speaker: saved.speaker,
         spokenHint: saved.spoken ? appNote(appL10n.speechCallHint) : null,
         pause: saved.pause,
+        softwareAec: saved.softwareAec,
+        aecLevelDb: saved.aecLevelDb,
+        micGain: saved.micGain,
       );
     },
     permission: () async => (await bridge.requestPermission()).granted,

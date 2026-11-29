@@ -333,6 +333,9 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
             speaker: saved.speaker,
             spokenHint: saved.spoken ? appNote(appL10n.speechCallHint) : null,
             pause: saved.pause,
+            softwareAec: saved.softwareAec,
+            aecLevelDb: saved.aecLevelDb,
+            micGain: saved.micGain,
           );
         },
         permission: () async => await bridge.requestPermission() == VoicePermission.granted,

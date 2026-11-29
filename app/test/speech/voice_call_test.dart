@@ -49,7 +49,15 @@ class _Rig {
         outs.add(out);
         return out;
       },
-      choices: () async => (bargeIn: bargeIn, speaker: true, spokenHint: '（语音通话）', pause: pause),
+      choices: () async => (
+        bargeIn: bargeIn,
+        speaker: true,
+        spokenHint: '（语音通话）',
+        pause: pause,
+        softwareAec: true,
+        aecLevelDb: -42.0,
+        micGain: 1.0,
+      ),
       cutNote: (heard) => '（被打断在：$heard）',
       thinkingCue: () async => cues++,
       confirmAfter: confirmAfter,
