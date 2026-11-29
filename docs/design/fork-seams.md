@@ -100,3 +100,4 @@
 - 表中 ± 行数以 `origin/main`（基点 `db854f6f7`）为参照；每次同步后如冲突热度与实际不符，勘误保留、不删行。
 - **2026-11-28 上游同步（MIC-105）已完成**：self-dev 线 = `c4b6f4810`（上游 80 提交）＋ 地基提交 ＋ 本回填；同步前后打 `archive/self-dev-{before,after}-sync-20261128` tag。self-dev 上 `fork(` 打标仍为 0 处（随 MIC-95~103 落地）；fix 线未动，仍为移植参考。
 - 上游残留 CRLF：19 个文件已随同步按 `.gitattributes` 重导（独立提交，仅改行尾，`git diff --ignore-cr-at-eol` 为空证明）。
+- **2026-11-29（MIC-107 调研）**：第 05 行 AEC 的自建方案落到 `docs/design/software-aec-plan.md`。核心结论：D4 的解法不是换滤波器，而是把通话里所有 AI 声音统一成"解码成 PCM → 喂参考 → 写 `PcmStream`"（Edge/系统 TTS 现在都拿不到参考）；MIC-101 把呼叫流改 `USAGE_MEDIA` 后更依赖这条自建路。落地时按该方案补 B 区挂点，并与 MIC-99 的验收对接。
