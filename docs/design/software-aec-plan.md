@@ -246,4 +246,11 @@
 
 **验证**：`testArm64DebugUnitTest --tests "*SoftwareAecTest"` **2/2 通过**；debug APK 构建成功并已无线安装到 Xperia（versionCode `11291242`）。**运行时效果待真机通话复测**，读数看 `logcat -s SoftwareAec`。
 
+**构建注意（2026-11-29 踩到）**：`flutter build apk` 不会生成 `runtime/out`；缺
+`assets/runtime/manifest.json` 时 App 启动即报「App 内的运行环境包不完整」（`manifest:` 错误，
+见 `app/lib/ui/engine/engine_status.dart`）。验证包必须先把 `runtime/out/arm64-v8a/{assets,jniLibs}`
+准备好（release 构建由 `tooling/build-apk.sh` 校验，debug 不校验；本次是对照官方 1.4.1 release
+包里同版本 runtime `r15-dsh0.2.2-rc.1` 补齐、`check_runtime_bundle.py arm64` 通过后，
+用 `flutter build apk --debug --flavor arm64` 重建）。
+
 **已知边界**：系统 TTS（`TextToSpeech`）拿不到 PCM，通话选系统音源时软件 AEC 自动直通；系统 AEC/NS 仍挂着（双层消除，待对比）；还没做 `AudioTrack.getTimestamp` 精确对齐与 AES 残余抑制，先看 NLMS 够不够；无声纹/UI 开关，默认通话即启用。
