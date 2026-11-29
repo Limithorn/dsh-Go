@@ -102,6 +102,8 @@ dependencies:
   # Full image decoding in the pet importer's background isolate. MIT.
   image: 4.12.0
   mobile_scanner: ^7.5.0
+  # fork(wake): 汉字转带调拼音（lib/speech/wake_pinyin.dart 写 keywords.txt 用）。BSD-2-Clause。
+  lpinyin: ^2.0.3
 
 dev_dependencies:
   flutter_test:
@@ -158,6 +160,11 @@ flutter:
 
   assets:
     - assets/licenses/streaming-asr-model-APACHE-2.0.txt
+    # fork(wake): sherpa-onnx zipformer 中文 KWS 模型（WenetSpeech 3.3M，int8 合计
+    # 约 4.8 MB），首次开启时复制到应用目录并校验（lib/speech/wake_word.dart 的
+    # wakeModelFiles 钉了每个文件的 SHA-256；许可全文在下一条）。
+    - assets/wake/
+    - assets/licenses/wake-model-APACHE-2.0.txt
     # Full upstream WebRTC Android release notices, shown by LicenseRegistry.
     - assets/licenses/webrtc-150.7871.04.md
     # Unicode 15.0 tables used by pet archive filename normalization.
