@@ -20,6 +20,7 @@ import io.flutter.plugin.common.MethodChannel
 import io.github.ccch1mneyyy.dsh_app.nativemedia.CallAudioSettings
 import io.github.ccch1mneyyy.dsh_app.nativemedia.MicArbiter
 import io.github.ccch1mneyyy.dsh_app.nativemedia.NativeTrial
+import io.github.ccch1mneyyy.dsh_app.nativemedia.SpeakerGate
 import io.github.ccch1mneyyy.dsh_app.nativemedia.SpeechGates
 import io.github.ccch1mneyyy.dsh_app.nativemedia.TurnPause
 
@@ -61,6 +62,11 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         context = binding.applicationContext
+        // fork(voiceprint): 声纹设置在通话中变更时，把按新人数重算的门槛推给
+        // 正在跑的那道闸（配置走 dsh/voiceprint 通道，它看不到这边的 capture）。
+        Voiceprint.onCutoffsChange = { c ->
+            capture?.currentGate()?.let { (it as? SpeakerGate)?.configure(c) }
+        }
         methods = MethodChannel(binding.binaryMessenger, CHANNEL).also { it.setMethodCallHandler(this) }
     }
 
@@ -288,7 +294,14 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
         SoftwareAec.setEnabled(enhance && softwareAec)
         SoftwareAec.begin()
         val marks = NativeTrial.marks(context.getSharedPreferences("speech_native", Context.MODE_PRIVATE))
-        val c = CallCapture(main, captureListener) { SpeechGates.create(context.assets, it, marks) }
+        // fork(voiceprint): 声纹判定包在原 gate 外面。只在功能开着时预热模型
+        // （默认关 = 不加载 28MB，规范 R4）；模型没就绪/加载失败时 gateFor 返回
+        // null，通话与没有这一层时逐帧一致。
+        if (Voiceprint.enabled) Voiceprint.warmUp(context.assets)
+        val c = CallCapture(main, captureListener) { echoCancelled ->
+            val base = SpeechGates.create(context.assets, echoCancelled, marks)
+            Voiceprint.gateFor(base) ?: base
+        }
         c.bargeIn = bargeIn
         c.pause = pause
         c.bargeOffset = offset

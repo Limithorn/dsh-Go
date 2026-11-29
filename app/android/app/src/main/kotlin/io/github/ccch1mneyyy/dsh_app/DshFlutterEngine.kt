@@ -53,6 +53,9 @@ object DshFlutterEngine {
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.usage.UsagePlugin())
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionVoicePlugin())
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.speech.SpeechPlugin())
+            // fork(voiceprint): 声纹门控通道 dsh/voiceprint（白名单下发/判定事件），
+            // 与 dsh/speech 分家（规范 R3）。丢了这条注册，声纹配置无人应答。
+            engine.plugins.add(io.github.ccch1mneyyy.dsh_app.speech.VoiceprintPlugin())
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionWidgetPlugin())
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionReminderPlugin())
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionMapPlugin())

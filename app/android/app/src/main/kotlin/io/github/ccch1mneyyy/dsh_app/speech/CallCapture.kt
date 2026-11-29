@@ -47,6 +47,10 @@ class CallCapture(
     private var thread: Thread? = null
     private var gate: TurnGate? = null
 
+    /** 通话进行中改门槛（声纹人数变了要重算），不动正在读的音频。 */
+    // fork(voiceprint): 声纹配置（dsh/voiceprint）变更时从 SpeechPlugin 侧够到这道闸。
+    internal fun currentGate(): TurnGate? = gate
+
     @Volatile private var running = false
     @Volatile private var playing = false
     @Volatile private var pcmEpoch = 0

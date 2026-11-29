@@ -71,6 +71,13 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    testOptions {
+        // fork(voiceprint): 语音判定链（KaldiFbank/SpeakerGate/Voiceprint）的排查
+        // 日志走 android.util.Log，离线单测会跑过这些路径——让桩返回默认值而不是
+        // 抛 "not mocked"（规范 R6：离线合成信号断言不依赖设备）。
+        unitTests.isReturnDefaultValues = true
+    }
+
     defaultConfig {
         applicationId = "io.github.ccch1mneyyy.dsh_app"
         if (sideBuild) applicationIdSuffix = sideSuffix
