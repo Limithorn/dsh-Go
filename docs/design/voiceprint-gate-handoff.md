@@ -167,6 +167,43 @@ fix 线硬编码 `DUMP = true`（排查用，最多 30 份 wav 到外部私有�
 
 ---
 
+## 四½、设置入口与「为什么没拦」状态（2026-11-30 补）
+
+用户反馈：「设置页里的开关呢？不知道到底生效没，也不知道没打断是分不够还是没收到。」
+原先只有判定链和通道，没有入口也没有回读——功能默认关、没人把白名单推下去，
+从用户视角等于不存在。本次补上**最小可用切片**（完整四卡结构/滑条/bias 微调仍归
+MIC-102）：
+
+- **入口**：`ui/settings/voiceprint_gate_section.dart`，一行挂进 `voice_settings_page.dart`。
+  总闸默认关（R4）、他人打断、四档门槛、状态行、录入入口。
+- **存储**：`speech/voiceprint_settings.dart`——R5 的 fork provider + 自己的键
+  `speech_voiceprint_v1`，**没有往上游 `CallSettings` 加字段**。
+- **推送**：`speech/voiceprint_push.dart`（configure 下发），三个时机：`VoiceCallHost.openCall`
+  在 `start()` **之前 await**（模型预热看 enabled，gate 建好时读同一份状态；模板在
+  加密存储里，必须 await future，读 `.value` 会把加载中当成没模板）、通话中
+  `container.listen` 设置/白名单变更、设置页改完当场推。推失败只维持原状（可选增强，
+  下次通话音前还会再推）。
+- **状态行**（`speech/voiceprint_gate_status.dart`，纯函数 + 10 例矩阵测试）把
+  「为什么没拦」分成能读懂的一句话：
+
+  | 原生 `describe` 读数 | 结论 |
+  |---|---|
+  | `judged=0` 且不在通话 | **没收到人声窗口**：麦克风没给数据，或那通没放音 |
+  | `judged>0`、`best<0`（全是 `silent`） | 收到了音频，但都被段内静默检测判成没人说话（太小声/太吵） |
+  | `best < accept` | **分数不够**：给出最高分与门槛的具体数 |
+  | `best ≥ accept` | 分数够过：没打断看「插话打断」/「他人也能打断」开关 |
+  | `ready=false` | 模型加载中 / 这台机器加载不了（通话照常） |
+
+  数据源是 `Voiceprint.CallStats`：`gateFor` 时清零（新的一通），`endCall` 只关
+  `inCall` 标记，统计留着给「上次通话」；`describe()` 新增
+  `inCall/judged/silent/best/lastKind/lastScore`。状态是**上次通话**的结论，点状态行刷新；
+  通话中看实时数要回设置页（MIC-102 可做进通话页角标）。
+
+- 测试：`voiceprint_gate_status_test.dart`（状态矩阵 10 例）、`voiceprint_push_test.dart`
+  （configure 协议 3 例：开关/档位/模板+source 原样、关闸也推、非法档位回落）。
+
+---
+
 ## 五、给接手的人一句话
 
 判定链的**结构**（直通、丢段、防飘、防回声）已经有测试钉死，不用再凭手感；
