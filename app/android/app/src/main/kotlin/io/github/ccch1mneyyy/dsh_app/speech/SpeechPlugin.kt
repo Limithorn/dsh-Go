@@ -10,6 +10,7 @@ import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.view.WindowManager
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
@@ -226,6 +227,7 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
         }
         endCall()
         mic = MicArbiter.beginDictation()
+        SoftwareAec.begin()
         val marks = NativeTrial.marks(context.getSharedPreferences("speech_native", Context.MODE_PRIVATE))
         val c = CallCapture(main, captureListener) { SpeechGates.create(context.assets, it, marks) }
         c.bargeIn = bargeIn
@@ -292,7 +294,11 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
         val c = capture
         capture = null
         c?.stop()
-        if (c != null) keepScreenOn(false)
+        if (c != null) {
+            keepScreenOn(false)
+            Log.i("SoftwareAec", "call end ${SoftwareAec.report()}")
+        }
+        SoftwareAec.end()
         stream?.takeIf { it.call }?.stop()
         if (mic != 0) {
             MicArbiter.endDictation(mic)

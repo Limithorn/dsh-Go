@@ -12,7 +12,9 @@ import android.speech.tts.UtteranceProgressListener
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import io.github.ccch1mneyyy.dsh_app.nativemedia.CallClipPlayer
 import io.github.ccch1mneyyy.dsh_app.nativemedia.ClipPlayer
+import io.github.ccch1mneyyy.dsh_app.speech.SoftwareAec
 import java.io.File
 import java.util.Locale
 
@@ -63,6 +65,8 @@ class CompanionVoicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         playing = null
         player?.release()
         player = null
+        callPlayer?.stop()
+        callPlayer = null
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -76,6 +80,7 @@ class CompanionVoicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 abandonFocus()
                 playing = null
                 player?.release()
+                callPlayer?.stop()
                 result.success(null)
             }
             else -> result.notImplemented()
@@ -184,6 +189,9 @@ class CompanionVoicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     // An external voice's sentence, as an audio file the app fetched: one at a time, through the
     // same player as plugin clips (audio focus, interruptions, late callbacks all handled there).
     private var player: ClipPlayer? = null
+
+    /** Call playback: decoded to PCM so the software AEC gets a reference (MediaPlayer gives none). */
+    private var callPlayer: CallClipPlayer? = null
     private var playing: String? = null
 
     private fun play(call: MethodCall): Boolean {
@@ -191,6 +199,25 @@ class CompanionVoicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         val path = call.argument<String>("path") ?: return false
         val file = File(path)
         if (!file.isFile) return false
+        if (SoftwareAec.callActive) {
+            player?.release()
+            val call = callPlayer ?: CallClipPlayer(
+                context,
+                object : CallClipPlayer.Listener {
+                    override fun onStarted() = send("start", playing)
+
+                    override fun onEnded() = send("done", playing.also { playing = null })
+
+                    override fun onStopped(reason: String) = send("stopped", playing.also { playing = null })
+
+                    override fun onError(reason: String) = send("error", playing.also { playing = null })
+                },
+            ).also { callPlayer = it }
+            playing?.let { send("stopped", it) }
+            playing = id
+            return call.play(file).also { if (!it) playing = null }
+        }
+        callPlayer?.stop()
         val clips = player ?: ClipPlayer(
             context,
             object : ClipPlayer.Listener {

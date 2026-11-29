@@ -101,6 +101,9 @@ class PcmStream(
     fun write(bytes: ByteArray): Long {
         if (stopped || finished) return -1
         if (bytes.isNotEmpty()) {
+            // The software AEC's reference is the PCM before the track: after this point the
+            // samples live in a buffer, the hardware and the air, and cannot be aligned any more.
+            SoftwareAec.feedPlayback(rate, bytes)
             waiting.addAndGet(bytes.size.toLong())
             queue.offer(bytes)
         }

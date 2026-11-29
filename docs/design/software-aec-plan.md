@@ -226,3 +226,24 @@
 - [SpeexDSP（BSD，echo canceller）](https://www.speex.org/docs/manual/speexdsp-manual/)
 - 本仓库：`fix/mic-source-unify:docs/testing/voice-aec-field-probe.md`（fix 线）、`docs/design/fork-seams.md` 第 05 行、
   `docs/design/voice-speech.md` §6
+
+## 2026-11-29 第一版落地（MIC-107）
+
+用户拍板（当天通话实测确认仍自打断）：系统 AEC/NS 在链上也不够用，做软件 AEC。
+
+**已落地（self-dev）**
+
+| 文件 | 作用 |
+|---|---|
+| `speech/AecReference.kt` | 播放 PCM 环形缓冲、任意采样率→16 kHz、互相关对齐 20–400 ms |
+| `speech/SoftwareAec.kt` | 1024 阶 NLMS + 双讲降步长；`callActive` 决定通话内文件播放走哪条路 |
+| `nativemedia/CallClipPlayer.kt` | 通话中的外语音频用 `MediaExtractor`+`MediaCodec` 解成 PCM，**写 AudioTrack 前**喂参考；事件与 `ClipPlayer` 相同 |
+| `speech/CallCapture.kt` | 采集帧在电平/判决之前过 `SoftwareAec.processCapture`；每 2 s 打一条 `SoftwareAec` 状态日志 |
+| `speech/PcmStream.kt` | DeepSeek 流的 `write()` 前喂参考（与旧线一致） |
+| `speech/SpeechPlugin.kt` | 通话开始 `begin()`、结束 `end()` 并打最终 `report()` |
+| `companion/CompanionVoicePlugin.kt` | `callActive` 时通话内改走 `CallClipPlayer`，非通话仍是 `ClipPlayer`（R4） |
+| `app/android/app/src/test/.../SoftwareAecTest.kt` | 100 ms 合成回声：削减 >10 dB、对齐 ±5 ms、无播放逐字节不变 |
+
+**验证**：`testArm64DebugUnitTest --tests "*SoftwareAecTest"` **2/2 通过**；debug APK 构建成功并已无线安装到 Xperia（versionCode `11291242`）。**运行时效果待真机通话复测**，读数看 `logcat -s SoftwareAec`。
+
+**已知边界**：系统 TTS（`TextToSpeech`）拿不到 PCM，通话选系统音源时软件 AEC 自动直通；系统 AEC/NS 仍挂着（双层消除，待对比）；还没做 `AudioTrack.getTimestamp` 精确对齐与 AES 残余抑制，先看 NLMS 够不够；无声纹/UI 开关，默认通话即启用。
