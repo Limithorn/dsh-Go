@@ -22,6 +22,8 @@ import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'settings_widgets.dart';
 import 'voice_enhance_section.dart';
+// fork(wake): the wake section lands as one line below, next to VoiceEnhanceSection.
+import 'wake_section.dart';
 
 String voiceModeLabel(L10n l10n, VoiceMode mode) => switch (mode) {
   VoiceMode.auto => l10n.voiceModeAuto,
@@ -258,6 +260,8 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> {
           ],
         ),
         const VoiceEnhanceSection(),
+        // fork(wake): the wake-word section (MIC-100) — its own file, one hook line here.
+        const WakeSection(),
       ],
     );
   }

@@ -22147,6 +22147,61 @@ class L10nEn extends L10n {
   String get speechInsecure => 'That service\'s address isn\'t https; the key can\'t be sent that way';
 
   @override
+  String get wakeSectionTitle => 'Wake word';
+
+  @override
+  String get wakeToggle => 'Wake it by name';
+
+  @override
+  String wakeToggleHint(String word) {
+    return 'Say \"$word\" to start a call';
+  }
+
+  @override
+  String get wakeToggleOn => 'Listening for your name';
+
+  @override
+  String get wakeSectionFooter =>
+      'While this is on the microphone stays open and a notification stays in the shade. Listening in the background needs a microphone-type foreground service; turning it off stops it.';
+
+  @override
+  String get wakeProblemMicBusy => 'Another app is holding the microphone';
+
+  @override
+  String get wakeProblemModel => 'The wake model could not be loaded';
+
+  @override
+  String get wakeProblemService => 'The system refused the microphone in the background';
+
+  @override
+  String get wakeSessionTitle => 'After it wakes';
+
+  @override
+  String get wakeSessionNew => 'A new conversation each time';
+
+  @override
+  String get wakeWordTitle => 'Wake word';
+
+  @override
+  String get wakeWordHint => 'Chinese, e.g. 你好肥鱼';
+
+  @override
+  String get wakeSensitivityTitle => 'Wake sensitivity';
+
+  @override
+  String get wakeSensitivityHint =>
+      'How close it must be to count as calling it. Raise it if it wakes too easily, lower it if it does not hear you';
+
+  @override
+  String get wakeSensitivitySensitive => 'Sensitive';
+
+  @override
+  String get wakeSensitivityNormal => 'Normal';
+
+  @override
+  String get wakeSensitivityStrict => 'Strict';
+
+  @override
   String starPromptTitle(int hours) {
     String _temp0 = intl.Intl.pluralLogic(
       hours,

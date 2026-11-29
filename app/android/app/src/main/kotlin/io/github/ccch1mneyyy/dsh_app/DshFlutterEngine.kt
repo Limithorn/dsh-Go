@@ -59,6 +59,10 @@ object DshFlutterEngine {
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionEmbeddingPlugin())
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionNoticesPlugin())
             engine.plugins.add(io.github.ccch1mneyyy.dsh_app.companion.CompanionAlwaysOnPlugin())
+            // fork(wake): 引擎管理迁移后 WakePlugin 的唯一注册点（MIC-100 移植；
+            // 上游把注册区重排成 .also{} 块后此行随块走）。丢了这行 dsh/wake
+            // 通道无人应答，唤醒功能整体失效。
+            engine.plugins.add(io.github.ccch1mneyyy.dsh_app.wake.WakePlugin())
             // A disconnect can arrive after MainActivity has detached from this cached engine.
             MethodChannel(
                 engine.dartExecutor.binaryMessenger, "io.github.ccch1mneyyy.dsh_app/remote_background",

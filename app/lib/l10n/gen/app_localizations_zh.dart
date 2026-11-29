@@ -20943,6 +20943,59 @@ class L10nZh extends L10n {
   String get speechInsecure => '这个云端服务的地址不是 https，Key 不能这样发出去';
 
   @override
+  String get wakeSectionTitle => '唤醒词';
+
+  @override
+  String get wakeToggle => '叫它就醒来';
+
+  @override
+  String wakeToggleHint(String word) {
+    return '说「$word」直接开始通话';
+  }
+
+  @override
+  String get wakeToggleOn => '在听你叫它';
+
+  @override
+  String get wakeSectionFooter => '开着的时候麦克风一直占着，通知栏会有一条提示。后台能听声音，是因为挂了一条麦克风类型的前台服务；关掉就停。';
+
+  @override
+  String get wakeProblemMicBusy => '麦克风被别的应用占着';
+
+  @override
+  String get wakeProblemModel => '唤醒模型没能载入';
+
+  @override
+  String get wakeProblemService => '系统不让它在后台开麦克风';
+
+  @override
+  String get wakeSessionTitle => '叫醒后去哪';
+
+  @override
+  String get wakeSessionNew => '每回新开一间';
+
+  @override
+  String get wakeWordTitle => '唤醒词';
+
+  @override
+  String get wakeWordHint => '填中文，比如 你好肥鱼';
+
+  @override
+  String get wakeSensitivityTitle => '唤醒灵敏度';
+
+  @override
+  String get wakeSensitivityHint => '多像才算是叫它。叫不醒就调灵敏，老被误唤醒就调严格';
+
+  @override
+  String get wakeSensitivitySensitive => '灵敏';
+
+  @override
+  String get wakeSensitivityNormal => '标准';
+
+  @override
+  String get wakeSensitivityStrict => '严格';
+
+  @override
   String starPromptTitle(int hours) {
     String _temp0 = intl.Intl.pluralLogic(
       hours,
