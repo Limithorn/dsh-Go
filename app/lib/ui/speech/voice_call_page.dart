@@ -365,7 +365,8 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
     }
     _shown = _call.phase;
     _rang = _call.startedAt != null;
-    Feel.press();
+    // Felt only: the call's sounds are the microphone's own, as it opens and closes (_arrived).
+    Feel.haptic(Haptic.press);
     _enter.forward();
     unawaited(_start(start: _mine));
   }
@@ -666,7 +667,8 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
   }
 
   void _hangUp() {
-    Feel.thud();
+    // Heard as the microphone closing (_arrived).
+    Feel.haptic(Haptic.thud);
     _call.hangUp();
   }
 
