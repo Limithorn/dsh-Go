@@ -105,6 +105,22 @@ void main() {
     }
   }
 
+  testWidgets('宿主通话同样请求后台保持（上游 1.7），标题沿用通话名', (tester) async {
+    final (audio, _) = await pumpHosted(tester);
+    // 控制器归宿主（makeChatCallController），上游的 background/title 也必须
+    // 在那里接上——只接页面那条路的话，自研分支的「后台保持通话」是死开关。
+    expect(audio.calls, contains('callStart:background=true'));
+    expect(audio.calls, contains('callStart:title=周末去哪儿玩'));
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    expect(VoiceCallHost.instance.call!.phase, isNot(CallPhase.ended));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+  });
+
   testWidgets('收起后：路由收掉、通话仍在、卡片可见、下面的聊天页还能点', (tester) async {
     var taps = 0;
     final (audio, _) = await pumpHosted(tester, onChatTap: () => taps++);
