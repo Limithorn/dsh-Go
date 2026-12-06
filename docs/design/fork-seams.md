@@ -79,6 +79,54 @@
 
 **无需新增登记行**：新触点全部落在既有 B 列挂点文件上；无新插件文件、无新 Activity 分支、无新设置结构（`CallSettings` 零改动）。
 
+### 2026-11-30 同步回填（MIC-114：self-dev 线合并上游 48 提交）
+
+**范围**：`upstream/main` `c4b6f4810` → `3096d7707`（48 提交，296 文件，+11775/−1113）。self-dev 侧同时带有 MIC-95~107 的语音域落地（49 提交），因此这次是双向合并，不是快进。同步前后打 `archive/self-dev-{before,after}-sync-20261130` tag。
+
+**实际内容冲突 2 处**（`git merge-tree` 预演与实际一致），全部落在既有挂点：
+
+| 文件 | 命中行 | 上游改了什么 | 落法 |
+|---|---|---|---|
+| `app/lib/ui/speech/voice_call_page.dart` | 07 | `feat/feel-grammar`：开页反馈 `HapticFeedback.mediumImpact()` → `Feel.press()`；「在听」一次性的 `HapticFeedback.mediumImpact()` → `Feel.moment(Haptic.micOn, Cue.micOn)`，条件仍是 `_since == null` | 保留 fork 的宿主控制器装配（`conversation`/`verbatimInput`/`recognizer`/`enhance*` choices）与 `_rang`（`_call.startedAt` 判定，收起后重推不重放「在听」）；反馈改用上游 `Feel` 两个调用。`_since` 仍是 `_call.startedAt` getter，不写回字段 |
+| `tooling/companion/memory-model-fixtures.json` | 无（工具链文件） | `test(companion): re-pin the memory replay's bundle.dart`：只改 `app/test/support/bundle.dart` 一行 sha256 | self-dev 侧只有行尾归一（LF）造成的整文件差异；取 self-dev 版 + 上游新 sha256，55 个源哈希复核全中 |
+
+**自动合并但需人工核对的热点**：
+
+| 文件 | 结论 |
+|---|---|
+| `AndroidManifest.xml` | 上游本批未动 FGS/权限区；fork(wake) 的 `FOREGROUND_SERVICE_MICROPHONE` + `WakeWordService` 与 fork(call) 的 `MODIFY_AUDIO_SETTINGS`/`supportsPictureInPicture` 原样保留 |
+| `DshFlutterEngine.kt` | 上游新增 `feel/FeelPlugin` 注册；fork(voiceprint) 与 fork(wake) 两行仍在同一 `.also{}` 块内，顺序与注释未丢 |
+| `settings_widgets.dart` | 上游新增「声音与触感」入口；self-dev 该文件本就零 fork 改动（第 08 行的重排只在 fix 线），取上游版即可 |
+| `speech/call/call_backdrop.dart` | 上游在文件前部改 `CaptionWindow` 侧；fork(call) 的 `callCardBackdrop` 尾部追加块完整保留 |
+| `SpeechPlugin.kt`、`speech_settings.dart`、`voice_settings_page.dart`、`voice_call.dart`、`speech_audio.dart`、`PcmStream.kt`、`gradle.properties`、`speech_fakes.dart` | 本批 0 改动，无需处理 |
+
+**新触点核对结论**：上游本批无新的语音插件文件、无 `MainActivity` 分支、无 `CallSettings` 字段；新增内容集中在 feel（触感/音效语法，`feel/` 包 + `FeelPlugin` + iOS `FeelChannel` + 设置页「声音与触感」）、PR/CI 侧栏状态、本地插件包导入、伙伴小屋聊天记录、1.5.0 版本与鸿蒙图片库配方。**不需新增登记行**；07 的通话页是唯一与 feel 语法相交的 fork 页面，已按上表接住。
+
+**验证**：`flutter analyze` 0 issue；`test/speech` 181 通过、`test/feel` 19 通过；`l10n_merge --check`（81 parts / 9215 keys）与 `guide_sync --check`（38 文件）通过；记忆回放清单 55/55 源哈希一致。`test/launch` 6 张新 golden 在本机 macOS 渲染下 0.10% 像素差，同一测试在纯净 `upstream/main` 工作树复现同样 6 项失败，判定为渲染环境差异，未改基线。
+
+### 2026-12-01 同步回填（MIC-116：self-dev 线合并上游 40 提交，v1.6.0/1.6.1）
+
+**范围**：`upstream/main` `3096d7707` → `f990e0694`（40 提交，189 文件，+7404/−3244，含 release 1.6.0 / 1.6.1）。这条线接在 11-30 那次同步之上（`sync/upstream-20261130` → `sync/upstream-20261201`），是纯 merge 吸收，不重放 fork 历史。
+
+**实际内容冲突 2 处**（另 1 处同名文件已能自动合并），全部落在既有挂点：
+
+| 文件 | 命中行 | 上游改了什么 | 落法 |
+|---|---|---|---|
+| `app/lib/ui/shell/root_gate.dart` | 07 的 `CallCardLayer` 包层 | `feat(launch)`：开屏改成鲸鱼动画、**每次冷启动都播完整一轮**，`LaunchController.ready()` 去掉 `waitsForEngine` 参数、`_coldHold` 不再看 `coldEngine` | 取上游版（`launch.ready()` 无参）：fork 侧的 `waitsForEngine`（默认动画只在引擎现起时播完）已被上游语义取代，删掉不保留；`fork(call)` 的 import 与 `CallCardLayer` 包层逐字放回 |
+| `app/lib/ui/speech/voice_call_page.dart` | 07 | 本批只改 2 行：`Feel.press()` / `Feel.thud()` → `Feel.haptic(Haptic.…)`（通话起止只震动、不出声，声音交给麦克风自己的 `_arrived`） | 取 fork 版（宿主控制器装配、`_rang` 语义原样），只叠这 2 行；该文件其余部分已在 11-30 同步里对齐过 3096d7707 |
+| `tooling/companion/memory-model-fixtures.json` | 无（工具链文件） | 本批未动；11-30 已按上游新 sha256 定版 | 自动合并，无需处理 |
+
+**自动合并但需人工核对的热点**（本批上游只动了其中 1 个）：
+
+| 文件 | 结论 |
+|---|---|
+| `voice_settings_page.dart` | 上游 +5/−1：两处删除确认前加 `Feel.thud()`（语音模型、流式 ASR 模型）。fork 的三个分区（`VoiceprintGateSection` / `VoiceEnhanceSection` / `WakeSection`）与 `speechVoiceLabel` 均原样保留 |
+| `AndroidManifest.xml`、`DshFlutterEngine.kt`、`MainActivity.kt`、`app/lib/app.dart`、`SpeechPlugin.kt`、`speech_settings.dart`、`PcmStream.kt`、`gradle.properties`、`speech_fakes.dart` | 本批 0 改动，fork 块（wake FGS/权限、voiceprint/wake 注册行、call 的 MODIFY_AUDIO_SETTINGS/画中画）自动合并无损 |
+
+**新触点核对结论**：本批上游集中在启动动画（鲸鱼第五版 + 4.3 s 时间线 + `whale_motion.dart`）、feel 音效扩展（6 个新 `Cue`）、视频壁纸与带声音的启动视频、公测满月弹窗、伙伴小屋与 workshop 若干修复。**无新插件文件、无 `MainActivity` 分支、无 `CallSettings` 字段、无 `dsh/speech` 方法**，不需新增登记行。唯一的 fork 语义让位是 `waitsForEngine`（见上表），它本来就只为「默认动画别拖住冷启动」而存在，上游把默认动画改成固定播完一轮后该分支不再有意义。
+
+**验证**：`flutter analyze` 0 issue；`test/{feel,launch,arch,speech,state}` 1243 通过、23 失败**全部**是 `test/launch` 的 golden（0.07% 像素差），同一命令在纯净 `upstream/main` 工作树复现**逐条相同**的 23 项失败，判定为 macOS 渲染环境差异；`test/{l10n,companion}` 981 通过（26 skip）；`l10n_merge --check`（81 parts / 9227 keys）与 `guide_sync --check`（38 文件）通过；上游残留 CRLF 的 8 个新文件按 R8 重导为 LF。**真机**：Pixel 4 / Android 13 覆盖安装 1.6.1（build 12011223，保留数据）——启动动画自播自走、引擎运行中、单轮对话收发、设置页三套 fork 语音分区、通话起→收起卡片→PiP→挂断清场，均通过，无 fatal/ANR。
+
 ---
 
 ## 4. MIC-94 验收覆盖对照
@@ -99,7 +147,9 @@
 - **行尾：64 个 CRLF 文件已归一**（独立提交，仅改行尾）；`.gitattributes` 补 `dart/kt/properties/gradle` 及实际出现 CRLF 的 `yml/json/arb/sh/txt/LICENSE` 规则；patch/diff 类 `-text` 条目原样保留。
 - 表中 ± 行数以 `origin/main`（基点 `db854f6f7`）为参照；每次同步后如冲突热度与实际不符，勘误保留、不删行。
 - **2026-11-28 上游同步（MIC-105）已完成**：self-dev 线 = `c4b6f4810`（上游 80 提交）＋ 地基提交 ＋ 本回填；同步前后打 `archive/self-dev-{before,after}-sync-20261128` tag。self-dev 上 `fork(` 打标仍为 0 处（随 MIC-95~103 落地）；fix 线未动，仍为移植参考。
+- **2026-11-30 上游同步（MIC-114）已完成**：self-dev 线合并 `upstream/main` `3096d7707`（48 提交），实际冲突 2 处（通话页 feel 语法、记忆回放清单的 `bundle.dart` 重签），详见 §3 回填；同步前后打 `archive/self-dev-{before,after}-sync-20261130` tag。本批上游新 feel 域（`feel/` 包 + `FeelPlugin` + iOS `FeelChannel` + 「声音与触感」设置）与 07 的通话页相交，已改用 `Feel.press`/`Feel.moment` 并保留 `_rang` 的宿主重推语义；其余热点自动合并、fork 块无损。
 - 上游残留 CRLF：19 个文件已随同步按 `.gitattributes` 重导（独立提交，仅改行尾，`git diff --ignore-cr-at-eol` 为空证明）。
+- **2026-12-01 上游同步（MIC-116）已完成**：self-dev 线继续合并 `upstream/main` `f990e0694`（40 提交，v1.6.0/1.6.1）；实际冲突 2 处（`root_gate.dart` 的启动语义、`voice_call_page.dart` 的 feel 两行），详见 §3 回填。`waitsForEngine` 随上游「动画固定播完一轮」退场。本批另有 8 个上游 CRLF 文件重导为 LF。
 - **2026-11-29（MIC-107 调研）**：第 05 行 AEC 的自建方案落到 `docs/design/software-aec-plan.md`。核心结论：D4 的解法不是换滤波器，而是把通话里所有 AI 声音统一成"解码成 PCM → 喂参考 → 写 `PcmStream`"（Edge/系统 TTS 现在都拿不到参考）；MIC-101 把呼叫流改 `USAGE_MEDIA` 后更依赖这条自建路。落地时按该方案补 B 区挂点，并与 MIC-99 的验收对接。
 - **2026-11-29（MIC-107 第一版）**：软件 AEC 已落地（`speech/AecReference.kt`、`speech/SoftwareAec.kt`、`nativemedia/CallClipPlayer.kt` 三个 A 区文件）；B 区新增 `CompanionVoicePlugin` 的通话播放分支、`CallCapture` 的过 AEC 点、`PcmStream.write` 喂参考、`SpeechPlugin` 的 begin/end——均按第 05 行登记。系统 TTS 无参考、诊断靠 `SoftwareAec` logcat；接通话实测后再回填效果。
 - **2026-11-29 语音增强设置模块（MIC-107）**：A 区 `ui/settings/voice_enhance_section.dart`（一级页里的分区）、`speech/voice_enhance_settings.dart`、`speech/MicGainProbe.kt`、`nativemedia/CallAudioSettings.kt`；B 区只在 `voice_settings_page.dart` 加一行 `VoiceEnhanceSection()`，`SpeechPlugin.callStart` 增四个可选键（`enhance`/`softwareAec`/`aecLevelDb`/`micGain`），其余挂点沿用 05 行。总开关关 = 上游行为（系统 AEC、无门限、增益 1×、`ClipPlayer`）。`CallSettings` 没有新增字段。
