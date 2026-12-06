@@ -18,7 +18,13 @@ const companionLightEndpoint = 'https://api.deepseek.com/anthropic/v1/messages';
 
 /// The fast model of the official route (text and images); thinking off, so a
 /// line comes back as quickly as she would say it.
-const companionLightModel = 'deepseek-flash';
+/// The DeepSeek models she can talk with in light mode, cheapest first.
+const companionLightModels = ['deepseek-flash', 'deepseek-v4-pro'];
+
+/// Her light-mode model for every phone request (chat, screen, memory,
+/// notices, lookup): the person's choice in 伙伴小屋, set by
+/// `companionAgentProvider` from the app's settings.
+String companionLightModel = companionLightModels.first;
 
 /// One verbatim transcript line. Request-only context is assembled separately.
 class CompanionLine {
@@ -73,7 +79,7 @@ List<CompanionLine> companionLightContext(Iterable<CompanionLine> lines, {int wi
 
 enum CompanionLightFailure { noKey, badKey, busy, network, server }
 
-enum CompanionHostFailure { disconnected, modelUnavailable, unavailable, busy, requestFailed, deviceConflict, retryClosed, selectionChanged }
+enum CompanionHostFailure { disconnected, modelUnavailable, unavailable, busy, requestFailed, deviceConflict, retryClosed, selectionChanged, interrupted }
 
 // Host failures keep their route identity through the Agent's existing error
 // channel. In particular they never ask for a phone-only DeepSeek key.
@@ -439,10 +445,22 @@ Stream<String> _streamCompanionMessage({
         .transform(const LineSplitter())
         // A reply that stops arriving is a failed one, not a slow one.
         .timeout(const Duration(seconds: 45));
+    final dataLines = <String>[];
     await for (final line in events) {
-      if (!line.startsWith('data:')) continue;
-      final data = line.substring(5).trim();
-      if (data.isEmpty || data == '[DONE]') continue;
+      if (line.isNotEmpty) {
+        if (line == 'data') {
+          dataLines.add('');
+        } else if (line.startsWith('data:')) {
+          dataLines.add(line.substring(line.startsWith('data: ') ? 6 : 5));
+        }
+        continue;
+      }
+      // An SSE event ends at a blank line. EOF alone cannot confirm a
+      // trailing message_stop, and a JSON value may span several data fields.
+      if (dataLines.isEmpty) continue;
+      final data = dataLines.join('\n');
+      dataLines.clear();
+      if (data.trim() == '[DONE]') continue;
       final Object? event;
       try {
         event = jsonDecode(data);
@@ -466,8 +484,7 @@ Stream<String> _streamCompanionMessage({
       switch (event['type']) {
         case 'content_block_start':
           final block = event['content_block'];
-          if (collector != null &&
-              block is Map &&
+          if (block is Map &&
               block['type'] == 'text' &&
               block['text'] is String &&
               (block['text'] as String).isNotEmpty) {
