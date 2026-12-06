@@ -37,9 +37,9 @@
   7→4→5、MUSIC 一直 17）——fix 线的两半（媒体用法 + volumeControlStream）在真机上只有
   前半真的起作用，后半必须换成键拦截才成立。挂断后不再消费，按键回系统默认；PiP 小窗
   不收按键，走系统默认。`MODIFY_AUDIO_SETTINGS` 必须有（否则 setMode 静默失败、免提键无效）。
-- 通知：`notify/CallNotification.kt` 常驻"语音通话中"，点它回 App，挂断撤销；
-  文案在模块自有 `res/values*/call_strings.xml`（照 wake_strings.xml 模式，不进共享
-  i18n_strings.xml）。
+- 通知：~~`notify/CallNotification.kt` 常驻"语音通话中"~~ ——**2026-12-06 已删**，
+  通话通知改由上游 1.7 的 `VoiceCallService`（前台服务，渠道 `dsh-voice-call` 3094，
+  带静音/挂断/计时）承担，理由与真机结论见文末。
 - 页面不再因「切到后台」主动结束通话（`didChangeAppLifecycleState` 留空）——
   锁屏叫醒后一秒就退的老 bug 的根治点；真正不可用时采集报 mic_busy 如实结束。
 
@@ -137,3 +137,23 @@
    `sensitivity`/`voiceprint*`/`callMicSource` 等字段与 `speech_fakes.dart` 的
    startCall 扩参未搬（MIC-97/99/102 落地时各自加，共享 fakes 届时仍遵守 R7 只加不改）。
    落地方式：哪个模块要哪个行为，从参考实现取那一段，别整文件覆盖。
+
+---
+
+## 2026-12-06：通话通知收口（MIC-116 同步后清理）
+
+**背景**：上游 1.7.0（PR #2766）给语音通话加了麦克风前台服务 `VoiceCallService`，它自己挂着一条前台通知（渠道 `dsh-voice-call`，id 3094，带静音/挂断/计时）。fork 的 `CallNotification`（渠道 `dsh-call`，id 3092，只能点回 App）因此在每一通电话里都与它同时存在——Pixel 4 实测两条都在通知栏，挂断后一起撤。
+
+**决定**：退掉 fork 的那条，通知只留上游。
+
+- `MainActivity` 的 `setCallActive` 只保留画中画 autoEnter（`setPictureInPictureParams(autoEnterEnabled=callActive)`）；`CallNotification.show/cancel` 两处调用删除。
+- 删除 `notify/CallNotification.kt` 与 `res/values{, -zh}/call_strings.xml`（4 个字符串随类一起走，无其他引用）。
+- 不保留「服务没起来时回落 fork 通知」的兜底：上游 `backgrounded()` 在后台保持关闭/服务启动失败时直接结束通话，不存在「看不见的麦克风」，不需要第二条通知兜。
+- 不做的事：不改上游 `VoiceCallService.onTaskRemoved`（划掉任务即挂断，防隐形麦克风）；不复刻「关小窗后通话仍在」的旧兜底语义。
+
+**验证**（Pixel 4 / Android 13 / 1.7.0 build 12061950）：
+
+- 通话中通知栏只剩 `dsh-voice-call` 一条，标题为会话名、带计时与静音/挂断两个按钮；
+- 通知里的静音/挂断打到同一个 `VoiceCallController`：静音后通话页与卡片同步显示已静音，挂断后页面正常收尾；
+- 按 home 仍自动缩成画中画（`setCallActive` 保留的就是这件事），PiP 中通话继续；
+- 挂断后通知与前台服务一起撤、音频模式回 `MODE_NORMAL`，无 fatal/ANR。
