@@ -127,6 +127,31 @@
 
 **验证**：`flutter analyze` 0 issue；`test/{feel,launch,arch,speech,state}` 1243 通过、23 失败**全部**是 `test/launch` 的 golden（0.07% 像素差），同一命令在纯净 `upstream/main` 工作树复现**逐条相同**的 23 项失败，判定为 macOS 渲染环境差异；`test/{l10n,companion}` 981 通过（26 skip）；`l10n_merge --check`（81 parts / 9227 keys）与 `guide_sync --check`（38 文件）通过；上游残留 CRLF 的 8 个新文件按 R8 重导为 LF。**真机**：Pixel 4 / Android 13 覆盖安装 1.6.1（build 12011223，保留数据）——启动动画自播自走、引擎运行中、单轮对话收发、设置页三套 fork 语音分区、通话起→收起卡片→PiP→挂断清场，均通过，无 fatal/ANR。
 
+### 2026-12-06 同步回填（MIC-116：self-dev 线合并上游 391 提交，v1.7.0）
+
+**范围**：`upstream/main` `f990e0694` → `dca382c5f`（391 提交，1451 文件，+178176/−17759）。这是迄今最大的一次同步：上游把手机端从 1.6.1 推到 **1.7.0**，并新增**后台通话**（`speech/VoiceCallService.kt`、`callStart` 的 `background`/`title`、`callBackground` 通道方法、`CallSettings.background`、通话页 `keepInBackground`/`callTitle`/通话中会话记账/字幕在恢复时重启），同时把运行时输入换代（proot 5.1.107.104 + 12 个新补丁，`runtime/out` 必须按新 pins 重建，不能沿用旧 r15 产物）。
+
+**实际内容冲突 14 个文件 20 处**（`git merge-tree` 预演未做，直接 merge 后按本表处理）：
+
+| 文件 | 命中行 | 上游改了什么 | 落法 |
+|---|---|---|---|
+| `speech/SpeechPlugin.kt` | 05/07 | 后台通话：新增 `MainActivity` import、`callStart(background, title)`、`callBackground` case、`VoiceCallService` 启停与回调 | 一个签名吃下两边：`startCall(bargeIn, pause, background, title, enhance, softwareAec, aecLevelDb, micGain, offset)`；import 两条都留；`endCall` 的 `Voiceprint.endCall()` 与 `VoiceCallService.stop()` 并存 |
+| `app/lib/speech/speech_audio.dart` | 07/08 | `startCall` 增 `background`/`title`，新增 `callBackground()` | fork 的 `enhance/softwareAec/aecLevelDb/micGain/offset` 与上游两参数并成同一方法；`probeMic` 与 `callBackground` 都留 |
+| `app/lib/speech/call/voice_call.dart` | 07 | `backgrounded()/resumed()`、`setBackground()`、后台事件、`keepInBackground`/`callTitle` | 取上游逻辑；fork 的 `enhance*` 指派跟着新签名走 |
+| `app/lib/ui/speech/voice_call_page.dart` | 07 | 页面自建控制器的 `keepInBackground`/`callTitle`、`callChatProvider` 记账、`_startLiveWords` 抽出、`didChangeAppLifecycleState` 改 `backgrounded()/resumed()` | 保留 fork 的宿主装配（`conversation`/`verbatimInput`/`enhance` choices、`_rang`、宿主控制器注入），接住上游全部新增；两套 import 并集。**fork 语义让位**：先前「切后台不主动结束通话」（为锁屏叫醒）的注释与空实现，改由上游的 `backgrounded()` + 后台通话前台服务承担——默认开（`CallSettings.background` 默认 true），关掉才按上游语义结束 |
+| `app/lib/state/voice_call_host.dart` | **fork 新挂点** | 无冲突 | 上游的后台通话只会接在页面自建控制器上；自研分支通话一律走宿主，因此 `makeChatCallController` 补 `keepInBackground`/`callTitle`，宿主 `container.listen` 补 background 变化 → `setBackground`（收起后仍生效）。`collapsed_call_flow_test` 加一条钉住 |
+| `app/android/app/build.gradle.kts` | 09 | 新增 `buildFeatures { buildConfig = true }` | 与 fork(voiceprint) 的 `testOptions.unitTests.isReturnDefaultValues` 并存 |
+| `app/android/app/src/main/AndroidManifest.xml` | 06/07 | 新增 `VoiceCallService` 与 `FOREGROUND_SERVICE_MICROPHONE` | 同一条权限声明合并为一行（wake 与通话服务共用），`VoiceCallService` 与 `WakeWordService` 并列 |
+| `app/lib/l10n/parts/speech_{zh,en}.arb` | 02~09 | 改写 `speechInsecure` 文案 | 取上游新文案 + fork 的声纹/唤醒键；`app_*.arb` 与 `gen/` 由 `l10n_merge.py` 重生成（81 parts / 9424 keys） |
+| `tooling/companion/memory-model-fixtures.json` | 无 | 一批测试源换哈希 | 取上游清单，`prepare-memory-fixtures.py` 复核 55/55 与树内一致（fork 未改这些源） |
+| `.github/workflows/ios-compile.yml`、`app/test/feel/feel_test.dart` | 无 | `archive_only` 输入、HarmonyOS 触感用例 | 取上游版（fork 无改动），按 R8 重导 LF |
+
+**自动合并但需人工核对的热点**：`DshFlutterEngine.kt`（上游注册区继续前移，fork(voiceprint)/fork(wake) 两行仍在）、`MainActivity.kt`（上游 +4 行后台服务生命周期，fork(call) 的 5 个 case 与 16 处生命周期挂点全在）、`app.dart`、`voice_settings_page.dart`（上游新增「后台保持通话」开关，fork 三套分区原样）、`speech_settings.dart`（上游 `CallSettings` 只加 `background` 字段，fork 未加字段）、`PcmStream.kt`、`CallCapture.kt`、`gradle.properties`、`root_gate.dart` 均零冲突。
+
+**新触点核对结论**：本批唯一新增的 B 列挂点是**后台通话**（服务 + `callStart` 两个可选参数 + 页面生命周期语义），已按上表接住；其余是 companion/phone/theme/docs 等 fork 无关域。`CallSettings` 的 fork 字段仍为零新增。**运行时**：proot 与补丁换代，`tooling/build-apk.sh` 前必须 `runtime/build-runtime.sh arm64-v8a` 重建 `runtime/out`（版本 `r15-dsh0.2.2-rc.1-…-22a8e0123ece`）。
+
+**验证**：`flutter analyze` 0 issue；`test/{speech,feel,state,arch}` 1160 通过；`test/{companion,l10n,launch}` 1747 通过（26 skip）、23 失败**全部**是 `test/launch` golden，纯净 `upstream/main` 工作树复现**逐条相同**的 23 项；`l10n_merge --check`（81 parts / 9424 keys）与 `guide_sync --check`（38 文件）通过；记忆回放清单 55/55；上游本批 6 个 CRLF 文件按 R8 重导为 LF（独立提交）。**真机**：Pixel 4 / Android 13 覆盖安装 1.7.0（保留数据）——鲸鱼开屏→运行时热更新→引擎「本机运行中」→一轮对话往返、设置页三套 fork 分区（声纹门控/通话增强/唤醒词）与上游新「后台保持通话」开关、通话起→收起卡片→PiP（浮在系统设置上）→挂断。详见 PR 描述。
+
 ---
 
 ## 4. MIC-94 验收覆盖对照
