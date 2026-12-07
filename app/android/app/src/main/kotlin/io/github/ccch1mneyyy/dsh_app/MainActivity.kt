@@ -31,7 +31,6 @@ import io.flutter.plugin.common.MethodChannel
 import io.github.ccch1mneyyy.dsh_app.companion.CompanionAssistant
 import io.github.ccch1mneyyy.dsh_app.launch.LaunchScreen
 import io.github.ccch1mneyyy.dsh_app.launch.LaunchThemeSync
-import io.github.ccch1mneyyy.dsh_app.notify.CallNotification
 import io.github.ccch1mneyyy.dsh_app.remote.RemoteBackgroundService
 import io.github.ccch1mneyyy.dsh_app.runtime.AndroidBackgroundProtection
 import io.github.ccch1mneyyy.dsh_app.runtime.LaunchStart
@@ -92,6 +91,9 @@ class MainActivity : FlutterActivity() {
             window.isStatusBarContrastEnforced = false
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) window.setDecorFitsSystemWindows(false)
+        // The app's sounds follow the media volume (feel/FeelPlugin.kt): Android 8 points idle volume
+        // keys at the ringer, 9 and later already at media.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) volumeControlStream = AudioManager.STREAM_MUSIC
         current = WeakReference(this)
         // After LaunchScreen read what this launch's splash showed: the next ones show the icon
         // (and launch screen) chosen now (Android 13+).
@@ -365,10 +367,10 @@ class MainActivity : FlutterActivity() {
                 // fork(call): 通话页告诉原生现在是不是在通话，按 home 时据此决定要不要缩成小窗。
                 "setCallActive" -> {
                     callActive = call.argument<Boolean>("active") ?: false
-                    // 常驻"语音通话中"通知：小窗按 x 关掉后通话还在，通知栏让用户看得见；
-                    // 点它回到 App。生命周期跟 callActive 一致，只在通话真正结束时撤掉。
-                    if (callActive) CallNotification.show(applicationContext)
-                    else CallNotification.cancel(applicationContext)
+                    // 通话常驻通知不再由这里发：上游 1.7 的 VoiceCallService 自己是前台
+                    // 服务，它的通知（dsh-voice-call，带静音/挂断/计时）就是通话通知。
+                    // 两条同时挂是纯重复，已在 2026-12-06 退掉 fork 的 CallNotification。
+                    // callActive 本身要留：下面 Android 12+ 的 autoEnter 画中画靠它。
                     // Android 12 起该用 autoEnter：事先告诉系统「我在通话」，
                     // 人一按 home 它自己就缩成小窗。onUserLeaveHint 里再调一次
                     // 在 12+ 上容易被当成「Activity 已经走了」而失败，

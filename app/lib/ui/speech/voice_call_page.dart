@@ -40,6 +40,8 @@ import '../../state/picture_in_picture.dart';
 import '../../state/streaming_asr_state.dart';
 import '../../state/streaming_pcm_state.dart';
 import '../../state/voice_call_host.dart';
+import '../../state/hosts_state.dart' show activeHostProvider;
+import '../../state/notify_state.dart';
 import '../../state/voice_settings.dart';
 import '../../state/voice_state.dart';
 import '../chat/voice/voice_bridge.dart';
@@ -50,6 +52,8 @@ import '../theme/theme.dart';
 import '../../usage/usage_stats.dart';
 import '../../voice/live_words.dart';
 import '../../voice/live_words_model.dart';
+import '../../voice/native_trial.dart';
+import '../../voice/streaming_asr.dart';
 import '../../voice/streaming_pcm.dart';
 import 'call/call_backdrop.dart';
 import 'call/call_card.dart';
@@ -348,12 +352,15 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
           // Asked again after the settings: her voice may have begun meanwhile.
           if ((await callSettings.ready()).cue && _call.cueStill) await playThinkingCue(audio);
         },
+        keepInBackground: () async => (await callSettings.ready()).background,
+        callTitle: widget.title,
       )..addListener(_changed);
       // Changed in 通话设置 (or anywhere) during the call: from the next sentence on.
       ref.listenManual(speechVoiceSettingsProvider, (_, _) => unawaited(_settleVoice()));
       ref.listenManual(voiceSettingsProvider, (_, _) => unawaited(_call.refreshRecognizer()));
       ref.listenManual(cloudAsrProvider, (_, _) => unawaited(_call.refreshRecognizer()));
       ref.listenManual(callSettingsProvider.select((s) => s.pause), (_, pause) => _call.setPause(pause));
+      ref.listenManual(callSettingsProvider.select((s) => s.background), (_, on) => unawaited(_call.setBackground(on)));
     } else {
       // The host's call: the settings are listened there (they must outlive
       // this page — 收起 pops it); here the page is only the view.
@@ -380,29 +387,19 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
   /// The hosted call is already started (the host did, before pushing): only
   /// the live captions are set up here.
   Future<void> _start({bool start = true}) async {
-    final pcm = ref.read(streamingPcmCaptureProvider);
-    final asr = ref.read(streamingAsrProvider);
-    final found = liveWordsModel(ref);
+    if (widget.conversation case final CompanionCallConversation room) {
+      if (room.sessionId case final id?) {
+        ref.read(callChatProvider.notifier).set((host: ref.read(activeHostProvider), sessionId: id));
+      }
+    }
+    // The model is looked up while the call starts, not after it.
+    final found = liveWordsModel(ref).then<({StreamingAsrModel model, NativeTrial? trial})?>(
+      (v) => v,
+      onError: (Object _) => null,
+    );
     _callConnect = ref.read(usageStatsProvider.notifier).beginOperation(UsageOperation.callConnect);
     if (start) await _call.start();
-    try {
-      final chosen = await found;
-      if (chosen == null || !mounted || _call.phase == CallPhase.ended) return;
-      final live = _live = LiveWords(
-        pcm,
-        asr,
-        chosen.model,
-        StreamingPcmSource.call,
-        _call.live,
-        trial: chosen.trial,
-        // Captions that stop mid-call leave the call itself going.
-        onFailure: (_) => _live = null,
-      );
-      await live.start();
-    } on Object {
-      // Without live captions the call goes on as before.
-      _live = null;
-    }
+    await _startLiveWords(pending: found);
   }
 
   /// [_voice] from the settings: DeepSeek's with nobody to pay for it here
@@ -432,7 +429,58 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
   }
 
   int _settling = 0;
+  bool _startingLive = false;
 
+  String? get _conversationSessionId => switch (widget.conversation) {
+    final ChatCallConversation chat => chat.sessionId,
+    final CompanionCallConversation room => room.sessionId,
+    _ => null,
+  };
+
+  void _clearCallChatIfMine() {
+    final id = _conversationSessionId;
+    if (id == null) return;
+    final active = ref.read(callChatProvider);
+    if (active != null && active.sessionId == id) {
+      ref.read(callChatProvider.notifier).set(null);
+    }
+  }
+
+  Future<void> _startLiveWords({Future<({StreamingAsrModel model, NativeTrial? trial})?>? pending}) async {
+    if (_startingLive || _live != null || !mounted || _call.phase == CallPhase.ended) return;
+    _startingLive = true;
+    LiveWords? live;
+    try {
+      final chosen = await (pending ?? liveWordsModel(ref));
+      if (chosen == null || !mounted || _call.phase == CallPhase.ended || _live != null) return;
+      final pcm = ref.read(streamingPcmCaptureProvider);
+      final asr = ref.read(streamingAsrProvider);
+      final created = LiveWords(
+        pcm,
+        asr,
+        chosen.model,
+        StreamingPcmSource.call,
+        _call.live,
+        trial: chosen.trial,
+        // Captions that stop mid-call leave the call itself going.
+        onFailure: (_) {
+          if (identical(_live, live)) _live = null;
+        },
+      );
+      live = created;
+      _live = created;
+      await created.start();
+      if (!mounted || _call.phase == CallPhase.ended) {
+        if (identical(_live, created)) _live = null;
+        unawaited(created.stop());
+      }
+    } on Object {
+      // Without live captions the call goes on as before.
+      if (live == null || identical(_live, live)) _live = null;
+    } finally {
+      _startingLive = false;
+    }
+  }
   void _changed() {
     if (!mounted) return;
     final phase = _call.phase;
@@ -454,6 +502,12 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
       _callConnect = null;
       _callSession?.call(why == CallEnd.failed ? UsageOutcome.failed : UsageOutcome.ready);
       _callSession = null;
+      // The captions' recognizer (its models) goes with the call, not with the
+      // page: in the background the page only leaves once the app is back.
+      final live = _live;
+      _live = null;
+      unawaited(live?.stop());
+      _clearCallChatIfMine();
     }
     // Hung up while shrunk: open up again so the reason can be read.
     if (phase == CallPhase.ended && _collapsed) _collapsed = false;
@@ -631,12 +685,14 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // fork(call): 不再因「切到后台」主动结束通话。
-    //
-    // 之前锁屏叫醒后一秒就退：锁屏时 Flutter 报 paused，而这里的背景判断
-    // 比原生那条「这是锁屏」的消息先到，总是先把通话收了。麦克风在画中画和
-    // 锁屏下都还活（前台服务撑着），所以交给系统去决定，不再自己判。
-    // 真正不可用时，采集会报 mic_busy，那条路会如实结束。
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _call.backgrounded();
+    } else if (state == AppLifecycleState.resumed) {
+      _call.resumed();
+      if (_live == null && _call.phase != CallPhase.ended) {
+        unawaited(_startLiveWords());
+      }
+    }
   }
 
   @override

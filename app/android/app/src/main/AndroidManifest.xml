@@ -8,7 +8,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <!-- fork(wake): the microphone-type foreground service (wake/WakeWordService.kt) needs
-         this; Android 14 refuses to start such a service without the matching permission. -->
+         this; Android 14 refuses to start such a service without the matching permission.
+         Upstream's background voice call (speech/VoiceCallService.kt) needs the same one,
+         so the two services share this single declaration. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <!-- Only the optional background protection uses approximate location. -->
@@ -354,6 +356,12 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Shows the user's floating assistant pet while their remote agent session runs" />
         </service>
+
+        <!-- Keeps an active voice call running in the background (speech/VoiceCallService.kt). -->
+        <service
+            android:name=".speech.VoiceCallService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
 
         <!-- 手机操控: reads and drives the main screen, owns the status bar / confirm overlay (phone/a11y). -->
         <service

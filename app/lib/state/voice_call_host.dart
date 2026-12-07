@@ -111,6 +111,7 @@ class VoiceCallHost extends ChangeNotifier {
       container,
       conversation,
       book,
+      title: title,
       verbatimInput: switch (conversation) {
         final CompanionCallConversation room => room.fullMode,
         _ => null,
@@ -131,6 +132,9 @@ class VoiceCallHost extends ChangeNotifier {
       container.listen(voiceSettingsProvider, (_, _) => unawaited(made.refreshRecognizer())),
       container.listen(cloudAsrProvider, (_, _) => unawaited(made.refreshRecognizer())),
       container.listen(callSettingsProvider.select((s) => s.pause), (_, pause) => made.setPause(pause)),
+      // 后台保持通话（上游 1.7）：通话在宿主里，这条监听也得挂在宿主上——
+      // 收起后页面没了，开关仍要当场作用到原生通话服务。
+      container.listen(callSettingsProvider.select((s) => s.background), (_, on) => unawaited(made.setBackground(on))),
       // fork(voiceprint): 通话中改声纹设置/白名单，立刻推给原生（门槛当场换）。
       container.listen(voiceprintSettingsProvider, (_, _) => unawaited(_pushVoiceprint(container))),
       container.listen(voiceprintProfilesProvider, (_, _) => unawaited(_pushVoiceprint(container))),
@@ -288,6 +292,7 @@ VoiceCallController makeChatCallController(
   CallConversation conversation,
   CallVoiceBook book, {
   bool Function()? verbatimInput,
+  String? title,
 }) {
   VoiceCallController? made;
   final audio = container.read(speechAudioProvider);
@@ -337,6 +342,11 @@ VoiceCallController makeChatCallController(
         await playThinkingCue(audio);
       }
     },
+    // 上游 1.7 的后台通话：默认开（设置里可关）；关掉或系统收回权限时，
+    // 切后台/task 被收就按上游语义结束通话。宿主托管通话也必须接上，
+    // 否则「后台保持通话」在自研分支只是设置页上的一个死开关。
+    keepInBackground: () async => (await container.read(callSettingsProvider.notifier).ready()).background,
+    callTitle: title,
   );
   return made;
 }
