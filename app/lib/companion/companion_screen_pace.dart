@@ -1,8 +1,10 @@
-import 'package:dsh_client/companion.dart' show companionGraphemePrefix, companionScalarText;
+import 'package:dsh_client/companion.dart' show companionGraphemePrefix, companionScalarText, companionScreenLineWords;
 import 'package:flutter/widgets.dart' show StringCharacters;
 
 import '../pets/pet_name_alias.dart' show unicodeNfc;
 import 'companion_reply.dart' show companionEmotionName, companionWithoutMarks;
+
+export 'package:dsh_client/companion.dart' show companionScreenLineWords;
 
 /// What each frequency the person picks means, in one place. [glance]: how
 /// often she looks (ms); [aside]: how often she may speak up properly (ms);
@@ -28,7 +30,7 @@ class CompanionScreenPace {
   int? _seriousAt;
   int? _userAt;
   int _unanswered = 0;
-  final List<CompanionScreenLine> _recentQuips = [];
+  final List<CompanionDisplayedScreenLine> _recentQuips = [];
 
   /// Salience at which she speaks up even while the person is busy.
   static const busySalience = .85;
@@ -71,32 +73,40 @@ class CompanionScreenPace {
 
   bool seriousDue(int now, CompanionScreenReading reading, {required bool userBusy}) {
     if (frequency == 'chatty' || frequency == 'live') return false;
-    if (!_repliedRecently(now) && (reading.quip.isNotEmpty || reading.salience < busySalience)) return false;
+    if (!_repliedRecently(now) && (_hasQuipWords(reading.quip) || reading.salience < busySalience)) return false;
     return quipDue(now, reading, userBusy: userBusy);
   }
 
   /// Whether her line must find the person idle: only where busy matters.
   bool waitsForIdle(CompanionScreenReading reading) => _tempo.mindsBusy && reading.salience < busySalience;
 
-  bool quipIsNew(String text, {int? now, bool Function()? earlierRepeats}) {
+  bool quipIsNew(String text, {
+    int? now,
+    bool Function()? earlierRepeats,
+    bool Function(List<CompanionDisplayedScreenLine>)? historyRepeats,
+  }) {
     if (now != null) _recentQuips.removeWhere((line) => now - line.at > companionScreenRepeatWindow);
-    return _normalize(text).isNotEmpty &&
-        !(_repeats(text, _recentQuips.map((line) => line.text)) ?? earlierRepeats?.call() ?? false);
+    if (!_hasQuipWords(text)) return false;
+    if (historyRepeats != null) return !historyRepeats(_recentQuips);
+    return !(_repeats(text, _recentQuips.map((line) => line.text)) ?? earlierRepeats?.call() ?? false);
   }
 
   /// A different history retires only its cached words, keeping the real pace.
   void clearQuips() => _recentQuips.clear();
 
   /// Only an actual visible presentation creates an unanswered opportunity.
-  void shown(int now, CompanionScreenReading reading, {required bool quip, String? text}) {
+  void shown(int now, CompanionScreenReading reading, {required bool quip, String? text, String? id, int? nextSeq}) {
     _seriousAt = now;
     _unanswered++;
     _recentQuips.removeWhere((line) => now - line.at > companionScreenRepeatWindow);
     final words = text ?? (quip ? reading.quip : null);
     if (words != null) {
-      _recentQuips.add((text: words, at: now));
+      _recentQuips.add((text: words, at: now, id: id, nextSeq: nextSeq));
     }
   }
+
+  static final _quipContent = RegExp(r'[^\s\p{Cc}\p{Default_Ignorable_Code_Point}]', unicode: true);
+  static bool _hasQuipWords(String text) => _quipContent.hasMatch(_normalize(text));
 
   static String _normalize(String text) =>
       text.toLowerCase().replaceAll(RegExp(r'[\s，。！？、；：,.．!?;:“”「」『』（）()【】\[\]—…]+'), '');
@@ -127,11 +137,51 @@ class CompanionScreenPace {
   // 二比一一度领先 the second 一 starts the next word.
   static const _hanDigit = '零〇一二两三四五六七八九';
   static const _hanSide = '(?:[$_hanDigit十百千万亿]*[十百千万亿](?:[零〇]?[$_hanDigit])?|[$_hanDigit])';
+  static const _scoreStart = '(?<![$_scoreNumerals])([$_scoreNumerals]+)$_scoreSpace比$_scoreSpace';
   static final _number = RegExp(
-    '(?<![$_scoreNumerals])([$_scoreNumerals]+)$_scoreSpace比$_scoreSpace([0-9]+|$_hanSide)|'
+    '$_scoreStart([0-9]+|$_hanSide)|'
     r'[-−]?(?:[0-9]+(?:[.,:][0-9]+)*|(?<![.．])\.[0-9]+)',
     unicode: true,
   );
+
+  // 二十分 can be twenty points or two followed by the word 十分. Only
+  // split the score when the other clause identifies the same predicate.
+  static const _beforeAdverb = r'(?=十分(?!钟|制|之|出(?:胜负|高下|输赢))\p{Script=Han})';
+  static final _scoreBoundary = RegExp('$_scoreStart([0-9]+|$_hanSide$_beforeAdverb|$_hanSide)|[0-9]+:[0-9]+', unicode: true);
+  static final _followingDegree = RegExp(
+    '$_scoreSpace[，,]?$_scoreSpace(?:十分|很|非常|特别|格外|相当|尤为|极其|极为|颇为|分外|更加|挺)',
+    unicode: true,
+  );
+
+  static final _clauseBreak = RegExp(r'[，。！？；!?;\n]|[.,](?![0-9])');
+
+  static ({String text, bool sameWording}) _separateScoreWords(String text, String other) {
+    if (!text.contains('十分')) return (text: text, sameWording: true);
+    String subject(String line, int at) => _words(line.substring(0, at).split(_clauseBreak).last);
+    String predicate(String line, int at) => line.substring(at).split(_clauseBreak).first.trim();
+    final peers = _scoreBoundary.allMatches(other).iterator;
+    var sameWording = true;
+    final separated = text.replaceAllMapped(_scoreBoundary, (match) {
+      final score = match[0]!;
+      if (!peers.moveNext() || match[1] == null || !text.startsWith('十分', match.end)) return score;
+      final peer = peers.current;
+      if (subject(text, match.start) != subject(other, peer.start)) return score;
+      final peerScore = _number.matchAsPrefix(other, peer.start)!;
+      final degree = _followingDegree.matchAsPrefix(other, peerScore.end);
+      if (degree == null) return score;
+      if (predicate(text, match.end + 2) != predicate(other, degree.end)) return score;
+
+      // Both clauses describe the same team and predicate. If the shorter
+      // score agrees, 十分 is the degree word in front of that predicate.
+      final peerValue = _numbers(peerScore[0]!);
+      if (_numbers(score) == peerValue) return '$score ';
+      // A full score can leave 分胶着, which cannot stand for 很胶着
+      // just because the lines share a long introduction or trailing clause.
+      sameWording = false;
+      return score;
+    });
+    return (text: separated, sameWording: sameWording);
+  }
 
   // Only a score label licenses dropping display padding or separator spaces.
   // A clock or duration with the same printed digits keeps its existing meaning.
@@ -244,35 +294,56 @@ class CompanionScreenPace {
   /// forward is still the same observation, not that kind of progress. Null
   /// means no related line here, so the caller may consult earlier history.
   static bool? _repeats(String line, Iterable<String> earlier) {
-    if (_normalize(line).isEmpty) return null;
+    if (!_hasQuipWords(line)) return null;
     final current = _withoutClockTimes(line);
     final words = _words(current);
     for (final old in earlier.toList().reversed) {
+      if (!_hasQuipWords(old)) continue;
       final previous = _withoutClockTimes(old);
-      if (_alike(_words(previous), words)) return _numbers(previous) == _numbers(current);
+      final oldScore = _separateScoreWords(previous, current);
+      final newScore = _separateScoreWords(current, previous);
+      if (_alike(_words(oldScore.text), newScore.text == current ? words : _words(newScore.text))) {
+        return oldScore.sameWording && newScore.sameWording && _numbers(oldScore.text) == _numbers(newScore.text);
+      }
     }
     return null;
-  }
-}
-
-// Unicode mode matches an isolated UTF-16 surrogate and preserves a valid pair.
-final _unpairedSurrogate = RegExp(r'[\uD800-\uDFFF]', unicode: true);
-
-// Repeat checks, presentation, storage and her history use the same screen
-// line: marks and NUL go, again until nothing changes, so a mark that only
-// forms once an inner one is gone goes too, and a second pass changes nothing.
-String companionScreenLineWords(String text) {
-  var words = text.replaceAll(_unpairedSurrogate, '\uFFFD');
-  for (;;) {
-    final next = companionWithoutMarks(words).replaceAll('\u0000', '');
-    if (next == words) return next;
-    words = next;
   }
 }
 
 /// A line she said about the screen, kept in the conversation on this phone,
 /// and when she said it (ms on the caller's clock).
 typedef CompanionScreenLine = ({String text, int at});
+
+/// A local display can precede its durable receipt or survive a failed write.
+typedef CompanionDisplayedScreenLine = ({String text, int at, String? id, int? nextSeq});
+
+/// [stored] is in original archive sequence order. Interleave each local display
+/// at the archive frontier it actually observed. A delayed save of the same id
+/// is a receipt for that display, not another time that the person saw it.
+bool companionOrderedScreenLineRepeats(
+  String text,
+  List<CompanionDisplayedScreenLine> displayed,
+  Iterable<({String id, String text, int seq})> stored,
+) {
+  final localIds = {for (final line in displayed) ?line.id};
+  final rows = stored.where((row) => !localIds.contains(row.id)).iterator;
+  Iterable<String> words() sync* {
+    var available = rows.moveNext();
+    for (final line in displayed) {
+      final next = line.nextSeq;
+      while (available && (next == null || rows.current.seq < next)) {
+        yield rows.current.text;
+        available = rows.moveNext();
+      }
+      yield line.text;
+    }
+    while (available) {
+      yield rows.current.text;
+      available = rows.moveNext();
+    }
+  }
+  return CompanionScreenPace._repeats(text, words()) ?? false;
+}
 
 /// Whether [line] says again, in nearly the same words, what she said lately.
 /// The same thing in other words is the model's call: it is shown [earlier].
