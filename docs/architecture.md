@@ -266,3 +266,13 @@ flowchart LR
   - [`docs/design/workshop.md`](design/workshop.md) — 创意工坊客户端与 Worker 接口设计
   - [`docs/design/delta-update.md`](design/delta-update.md) — Android 增量更新包与自更新安装校验
   - [`docs/design/usage-metrics.md`](design/usage-metrics.md) — 匿名使用统计日账本与 Worker 上报报表
+- **自研分支（fork 语音域与同步规范）**：
+  - [`docs/design/fork-modularity-standard.md`](design/fork-modularity-standard.md) — 自研分支模块化与上游同步规范（A/B/C 分区、十条规则、SOP）
+  - [`docs/design/fork-seams.md`](design/fork-seams.md) — 上游接触面登记表与历次同步回填
+  - [`docs/design/wake-handoff.md`](design/wake-handoff.md) — 唤醒词模块 handoff
+  - [`docs/design/voiceprint-gate-handoff.md`](design/voiceprint-gate-handoff.md) — 声纹门控 handoff
+  - [`docs/design/voiceprint-enroll-handoff.md`](design/voiceprint-enroll-handoff.md) — 声纹录入、存储与诊断 handoff
+  - [`docs/design/software-aec-plan.md`](design/software-aec-plan.md) — 自建 AEC + AES 方案与实测
+  - [`docs/design/call-surface-handoff.md`](design/call-surface-handoff.md) — 通话形态（卡片 / PiP / 锁屏）handoff
+  - [`docs/design/edge-tts-handoff.md`](design/edge-tts-handoff.md) — Edge 云端 TTS handoff
+  - [`docs/design/local-tts-handoff.md`](design/local-tts-handoff.md) — 本地离线 TTS 决策记录（已下架）
