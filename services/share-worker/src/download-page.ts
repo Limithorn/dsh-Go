@@ -1,5 +1,5 @@
 // The download page: DSH Go, the latest build and the routes it can be
-// fetched from (docs/design/share-links.md §14).
+// fetched from (docs/design/sharing.md).
 //
 //  - key mode, /beta: an access key in; /beta/api/unlock answers with the
 //    release card rendered here, and beta.js puts it on the page.
@@ -44,7 +44,7 @@ interface Text {
   notes: string;
   openInBrowser: string;
   footer: string;
-  /** What is counted and what isn't (docs/design/share-links.md §15). */
+  /** What is counted and what isn't (docs/design/sharing.md). */
   privacy: string;
   other: { lang: Lang; label: string };
 }
@@ -263,7 +263,7 @@ export function releaseCard(lang: Lang, data: CardData): string {
   }`;
 }
 
-function page(lang: Lang, mode: Mode, body: string, options: { script?: boolean; inApp?: boolean } = {}): string {
+function page(lang: Lang, mode: Mode, body: string, options: { script?: boolean; inApp?: boolean; via?: RouteId } = {}): string {
   const t = TEXT[lang];
   const self = mode === 'public' ? '/download' : '/beta';
   return `<!doctype html>
@@ -287,7 +287,7 @@ ${body}
     <p class="privacy">${t.privacy}</p>
     <p class="line">
       <span>${t.footer}</span>
-      <a href="${self}?lang=${t.other.lang}" hreflang="${t.other.lang}" lang="${TEXT[t.other.lang].htmlLang}">${t.other.label}</a>
+      <a href="${self}?lang=${t.other.lang}${options.via ? `&amp;via=${options.via}` : ''}" hreflang="${t.other.lang}" lang="${TEXT[t.other.lang].htmlLang}">${t.other.label}</a>
     </p>
   </footer>
 </main>${options.script ? '\n<script src="/beta/beta.js"></script>' : ''}
@@ -325,10 +325,10 @@ export function lockPage(lang: Lang, inApp: boolean): string {
 }
 
 /** /download: the release, or a hint in WeChat / QQ, or "nothing yet". */
-export function publicPage(lang: Lang, inApp: boolean, data: CardData | null): string {
+export function publicPage(lang: Lang, inApp: boolean, data: CardData | null, via?: RouteId): string {
   const t = TEXT[lang];
   if (inApp) return page(lang, 'public', hint(t.openInBrowser), { inApp });
-  return page(lang, 'public', data ? releaseCard(lang, data) : hint(t.none));
+  return page(lang, 'public', data ? releaseCard(lang, data) : hint(t.none), { via });
 }
 
 export const PAGE_CSP =
@@ -507,7 +507,7 @@ export const PAGE_SCRIPT = `'use strict';
     error.hidden = !text;
     input.setAttribute('aria-invalid', text ? 'true' : 'false');
   }
-  function failure(status) { return status === 429 ? d.busy : status === 404 ? d.none : d.invalid; }
+  function failure(status) { return status === 429 ? d.busy : status === 404 ? d.none : status === 403 ? d.invalid : d.offline; }
   function unlock() {
     return fetch('/beta/api/unlock', {
       method: 'POST',
@@ -519,12 +519,14 @@ export const PAGE_SCRIPT = `'use strict';
       return res.json().catch(function () { return {}; }).then(function (body) { return { status: res.status, body: body }; });
     });
   }
-  function show(body) {
+  function show(body, selectedRoute) {
     expiresAt = body.expiresAt;
     release.innerHTML = body.card;
     lock.hidden = true;
     release.hidden = false;
-    var checked = release.querySelector('input[name="via"]:checked');
+    var checked = selectedRoute && release.querySelector('input[name="via"][value="' + selectedRoute + '"]');
+    if (checked) checked.checked = true;
+    else checked = release.querySelector('input[name="via"]:checked');
     var button = release.querySelector(checked ? '.p' + checked.id.slice(4) + ' .btn' : '.pane .btn');
     if (button) button.focus({ preventScroll: true });
   }
@@ -560,7 +562,7 @@ export const PAGE_SCRIPT = `'use strict';
     link.setAttribute('aria-disabled', 'true');
     unlock().then(function (r) {
       if (r.status === 200 && r.body && r.body.url) {
-        expiresAt = r.body.expiresAt;
+        show(r.body, 'global');
         link.href = r.body.url;
         location.href = r.body.url;
       } else {
@@ -568,7 +570,11 @@ export const PAGE_SCRIPT = `'use strict';
         lock.hidden = false;
         showError(failure(r.status));
       }
-    }, function () {}).then(function () { link.removeAttribute('aria-disabled'); });
+    }, function () {
+      release.hidden = true;
+      lock.hidden = false;
+      showError(d.offline);
+    }).then(function () { link.removeAttribute('aria-disabled'); });
   });
 })();
 `;

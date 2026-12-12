@@ -154,6 +154,29 @@
 
 ---
 
+### 2026-12-11 同步回填（MIC-120：self-dev 线合并上游 224 提交，v1.8.0/1.8.1/1.8.2）
+
+**范围**：`upstream/main` `dca382c5f` → `255c5b881`（224 提交，2328 文件，+184403/−60129），版本从 1.7.0 推到 **1.8.2**。纯 merge 吸收，未重放 fork 历史。运行时补丁新增 13 个 diff（piai 用量快照/断流、companion 回执、屏幕行等），`pins.json` 与 `series` 已随 merge 更新。
+
+**实际内容冲突 9 个文件**（`git merge-tree --write-tree` 预演即同名单）：
+
+| 文件 | 上游改了什么 | 落法 |
+|---|---|---|
+| `MainActivity.kt` | 新增 `android.view.Display` import；`onPause` 去掉 `framesActive = false`、`applyRefreshRate()` 改为无条件调用；新增 `PhoneControl.onAppVisibilityChanged` | import 取并集；`onPause` 保留 fork(call) 的锁屏判定与「画中画不停帧」分支（`!isInPictureInPictureMode` 才 `framesActive = false`），`applyRefreshRate()` 留在分支外与上游一致，尾部接 `onAppVisibilityChanged` |
+| `app.dart` | 新增 `visit_days_state.dart` import | 与 fork(wake) 的 `wake_state.dart` import 并列 |
+| `companion_voice_source.dart` | `_deepseek(...)` 改名导出为 `fetchDeepSeekCompanionVoice(..., timeout:)` | 调上游新签名，保留 fork(tts) 的 `edge` 分支 |
+| `companion_voice_source_test.dart` | 新增 deepseek/connection/settings 等 import | 与 fork(tts) 的 `edge_tts.dart` import 并列 |
+| `launch_state.dart`、`root_gate.dart`、`phone/PhoneCore.kt`、`feel_test.dart` | 上游本批这 4 个文件是 **CRLF**，与 R8 归一后的 LF 版本整文件冲突 | 按 R8 用「去 CR →`git merge-file` 三方合并」：3 个文件直接干净合并（fork 内容零丢失），`root_gate.dart` 只剩 1 处 import 冲突（`ui_mode_state.dart` 与 `call_card_layer.dart` 并存） |
+| `tooling/companion/memory-model-fixtures.json` | 一批测试源换哈希 | 取上游清单后 `prepare-memory-fixtures.py` 重签（56 源） |
+
+**自动合并但需人工核对的热点**：`DshFlutterEngine.kt`（fork(voiceprint)/fork(wake) 注册行仍在）、`SpeechPlugin.kt`（6 处 fork 标记全在，`CallSettings` 仍零新增字段）、`AndroidManifest.xml`、`build.gradle.kts`、`voice_settings_page.dart`、`voice_call_page.dart`、`PcmStream.kt`、`CallCapture.kt` 均零冲突；`git grep "fork("` 39 → 40 文件（新增的是上游测试文本里的同形串，不是挂点）。
+
+**新门禁**：上游新增 `tooling/check_docs_hygiene.py`（要求 `docs/design/` 全量登记进 `docs/architecture.md` §5.3、源码注释不许引用不存在的文档）。fork 的 9 篇设计稿此前未登记、`call_surface_state.dart` 注释指向 fix 线已不存在的 `wake-call-on-companion.md`，本批一并补登记并把注释改指 `call-surface-handoff.md`；`check_docs_hygiene` 现为 OK。
+
+**验证**：`flutter analyze` 0 issue；`test/{arch,speech,state,feel}` 1208 通过；全量 `flutter test` 17789 通过、379 跳过、1024 失败**全部**是 golden 像素差异（本机字体不是 CI 用的 Noto CJK 20230817 + NotoColorEmoji 2.051）；对非 golden 命名的套件单跑复核，115/115 失败同样全是 `Pixel test failed`；同一 `access_golden_test` 在纯净 `upstream/main` 工作树复现**逐字节相同**的偏差（`access_pick_light` 两侧均 3.04% / 40063px）。`l10n_merge --check`（85 parts / 9872 keys）、`guide_sync --check`（40 文件）、`make_replay_viewer --check`、`check_docs_hygiene` 通过。Kotlin 单测 `SoftwareAecTest`/`KaldiFbankTest`/`SpeechGateTest` 通过。**构建**：`tooling/build-apk.sh --debug -f arm64` 成功（`app-arm64-debug.apk`，1.8.2 / 12111324，Kotlin 与 Dart 全量编译）。**release 未构建**：本机是 macOS，`runtime/build-runtime.sh` 只支持 x86_64 Linux 宿主，新 pins 的 `runtime/out` 无法在此重建，故 release 的运行时包检查无法通过（非 fork 代码问题）。**真机**：未运行。
+
+---
+
 ## 4. MIC-94 验收覆盖对照
 
 - [x] `SpeechPlugin.kt` — §1（03/04/05/09）、§2

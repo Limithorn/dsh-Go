@@ -3,7 +3,7 @@
 // Only the surface is global. The microphone level and the captions change
 // every few tens of milliseconds; they belong to whichever stage is drawing
 // them, not to a notifier everyone rebuilds on
-// (docs/design/wake-call-on-companion.md §3).
+// (docs/design/call-surface-handoff.md §3).
 //
 // The page or window that shows a call reports which shape it is in; a stage
 // that wants to know where the call is reads this. Nothing here owns the call:
