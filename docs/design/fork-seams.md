@@ -175,6 +175,29 @@
 
 **验证**：`flutter analyze` 0 issue；`test/{arch,speech,state,feel}` 1208 通过；全量 `flutter test` 17789 通过、379 跳过、1024 失败**全部**是 golden 像素差异（本机字体不是 CI 用的 Noto CJK 20230817 + NotoColorEmoji 2.051）；对非 golden 命名的套件单跑复核，115/115 失败同样全是 `Pixel test failed`；同一 `access_golden_test` 在纯净 `upstream/main` 工作树复现**逐字节相同**的偏差（`access_pick_light` 两侧均 3.04% / 40063px）。`l10n_merge --check`（85 parts / 9872 keys）、`guide_sync --check`（40 文件）、`make_replay_viewer --check`、`check_docs_hygiene` 通过。Kotlin 单测 `SoftwareAecTest`/`KaldiFbankTest`/`SpeechGateTest` 通过。**构建**：`tooling/build-apk.sh --debug -f arm64` 成功（`app-arm64-debug.apk`，1.8.2 / 12111324，Kotlin 与 Dart 全量编译）。**release 未构建**：本机是 macOS，`runtime/build-runtime.sh` 只支持 x86_64 Linux 宿主，新 pins 的 `runtime/out` 无法在此重建，故 release 的运行时包检查无法通过（非 fork 代码问题）。**真机**：未运行。
 
+### 2026-12-13 同步回填（MIC-121：self-dev 线合并上游 52 提交，v1.9.0 / DSH 0.3.0-rc.1）
+
+**范围**：`upstream/main` `255c5b881` → `94dec6671`（52 提交，1766 文件，+156193/−58543，含 release 1.9.0）。版本 1.8.2 → **1.9.0**，引擎 0.2.2-rc.1 → **0.3.0-rc.1**（Node 24.22.3）。仍按 R8 用 merge 吸收，不重放 fork 历史；前后打 `archive/self-dev-{before,after}-sync-20261213` tag。
+
+**实际内容冲突 1 处**（`git merge-tree` 预演与实际一致）：
+
+| 文件 | 命中行 | 上游改了什么 | 落法 |
+|---|---|---|---|
+| `tooling/companion/memory-model-fixtures.json` | 无（工具链文件） | 伙伴小屋一批测试源换哈希 | 取合并后的 `memory-replay-cases.json`，`prepare-memory-fixtures.py` 重签（56 源，sha256 62bfb0bf…） |
+
+**行尾**：上游本批 6 个文件仍是 CRLF（`timeline_state.dart`、`timeline_sheet.dart`、`html_block.dart`、`connectors_page.dart`、`auto_resume_banner.dart`、`timeline_state_test.dart`），按 R8 单独提交归一为 LF（内容零差异）。
+
+**自动合并但需人工核对的热点**：`MainActivity.kt`、`DshFlutterEngine.kt`（fork(voiceprint)/fork(wake) 注册行仍在）、`SpeechPlugin.kt`（6 处 fork 标记全在）、`AndroidManifest.xml`、`voice_settings_page.dart`、`voice_call_page.dart`、`PcmStream.kt`、`CallCapture.kt`、`app.dart`、`root_gate.dart` 均零冲突；`git grep "fork("` 命中文件数上升是上游新文案/测试里的同形串（如「从这里分叉」的 `reply_versions_test.dart`），不是新挂点。`CallSettings` 仍零新增字段。
+
+**验证**：`flutter analyze` 0 issue；`test/{state,speech,feel,arch,voice,phone}` 2459 通过、1 跳过、78 失败全为 golden 像素差；`test/companion` 2693 通过、3 失败（SQLite 文件锁超时/顺序断言）在纯净 `upstream/main` 工作树逐例复现，判定为本机 macOS 环境差异；`test/{chat,engine,update,settings}` 3396 通过、250 失败全为 `Pixel test failed`，`dnd_mode_golden_test` 8 张在纯净上游工作树给出**完全相同**的偏差（如 `dnd_first_visit_dark` 两侧均 1.02% / 15887px）。`l10n_merge --check`（92 parts / 10326 keys）、`guide_sync --check`（40 文件）、`sync-skill --check`、`check_docs_hygiene` 通过。
+
+**构建**：本机 macOS 跑不了 `runtime/build-runtime.sh`（只支持 x86_64 Linux），release 的运行时输入取官方 1.9.0 arm64 发布 APK 的 `assets/runtime` 与 4 个 JNI 库（`tooling/check_runtime_bundle.py arm64` 通过：schema 1、runtimeVersion `r16-dsh0.3.0-rc.1-node24.22.3-ubuntu24.04.5-48b320360490`）。`tooling/build-apk.sh -f arm64 --release --no-companion` 成功：1.9.0 / build **12132142** / 310.4 MB。
+
+**真机**：Pixel 4（Android 13）与 Xperia 1 IV（XQ-CQ72，Android 14）均 `adb install -r` 覆盖 1.8.2，`firstInstallTime` 未变（数据保留）。
+- Pixel：冷启动 → 运行环境更新（191 MB，界面写明对话与文件保留）→ 引擎页 **DSH v0.3.0-rc.1 / Node 24.22.3 / 运行中**；新会话发「看看工作区…」走完一轮 6 步工具链（含被拒的 `danger-full-access` 提权与 glob/read/search 交叉验证），1 分 06 秒出最终回答；语音设置三套 fork 分区齐全（声纹门控默认关、通话增强 -42 dBFS/1.0×、唤醒词 肥鱼/灵敏）；通话全屏页（在听）→ 收起为底部卡片 → Home 进系统画中画（`mLastReportedPictureInPictureMode=true`）→ 挂断清场，`SoftwareAec` 全程 `callActive=true` 并打出 `call end`；logcat 无 `FATAL EXCEPTION` / ANR。
+- Xperia：1.9.0（12132142）覆盖安装成功，关于页显示 1.9.0，引擎「本机」在线、历史会话保留；验证中途无线 adb 掉线（端口 37713 拒连）未能复跑对话/通话，需下轮补。
+- 已知非本批问题：Pixel 屏幕边缘的绿色描边是 fork 的 Accessibility「操控手机」光带（`phone/a11y/EdgeBeam.kt`）遗留开启状态，与本包无关。
+
 ---
 
 ## 4. MIC-94 验收覆盖对照
