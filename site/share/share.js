@@ -172,7 +172,7 @@
   var FORMAT_VERSION = 1;
   var MAX_BODY = 1024 * 1024;
 
-  var LABELS = {
+  var LABELS = Object.assign(Object.create(null), {
     'agent-default-model': tr('defaultModel'),
     'agent-preset-registry': tr('defaultPreset'),
     'agent-loop': tr('agent'),
@@ -192,7 +192,7 @@
     'ui-theme': tr('webAppearance'),
     'ui-chat': tr('webChat'),
     'ui-conversation': tr('webInput')
-  };
+  });
 
   function $(id) { return document.getElementById(id); }
 
@@ -450,7 +450,7 @@
       return;
     }
     try {
-      if (!code) code = await fetchGistCode(gist, sum);
+      if (!code) code = await fetchGistCode(gist, sum).catch(function () { throw new Error('gist'); });
       var body = await decode(code);
       if (!appLink) {
         openBtn.href = APP_SCHEME + '://share/' + body.kind + '?p=' + code;

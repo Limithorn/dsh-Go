@@ -152,7 +152,7 @@ Matcher _failure(SocialFailure value) =>
     throwsA(isA<SocialException>().having((error) => error.failure, 'failure', value));
 
 void main() {
-  for (final (action, failure) in [('visit', SocialFailure.visitFailed), ('draft', SocialFailure.noModel)]) {
+  for (final (action, failure) in [('visit', SocialFailure.visitFailed), ('draft', SocialFailure.draftFailed)]) {
     test('a local request-limit keeps the $action failure without dispatch or correction', () async {
       final transport = _RejectedTransport(
         const CompanionAuxiliaryError(
@@ -400,6 +400,102 @@ void main() {
     expect(usage.receipts.single.counts, isEmpty);
   });
 
+  for (final (name, space) in [
+    ('tabs', '\t'),
+    ('non-breaking spaces', '\u00a0'),
+    ('non-breaking hyphens', '\u2011'),
+    ('en dashes', '\u2013'),
+  ]) {
+    test('redacts phones separated by $name at draft and visit boundaries', () async {
+      final usage = _Usage();
+      final bodies = <Map<String, dynamic>>[];
+      final phone = _phone(usage, (request) async {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        bodies.add(body);
+        return _response(switch (bodies.length) {
+          1 => _draft,
+          2 => {'text': '纸条上写着 202${space}555${space}0147。', 'giftName': '一小束$space百里香'},
+          3 => {
+            'lines': ['我把纸条压在小碟下面。', '这阵雨也带来了薄荷味。', '回去时带上这块布吧。'],
+            'hostGift': '布签 202${space}555${space}0182',
+          },
+          4 => {
+            'reportForOwner': ['布签背面写着 202${space}555${space}0147。'],
+            'reportForHostOwner': ['窗台上多了一小束$space百里香。'],
+            'memoryIndices': [0, 1],
+          },
+          _ => fail('Unexpected visit stage'),
+        }, bodies.length * 10);
+      });
+      final persona = 'Keeps paper notes. 202${space}555${space}0147';
+      final host = _host.copyWith(publicPersona: 'Leaves a tag: 202${space}555${space}0182');
+      final guest = await phone.read(socialCardDrafterProvider).draft(base: _guest, persona: persona, variant: 0);
+      final runner = phone.read(visitRunnerProvider) as AsyncVisitRunner;
+      final opening = await runner.reply(
+        guest: guest,
+        host: host,
+        selfRole: VisitSpeaker.guest,
+        persona: persona,
+        prefix: [],
+        gift: VisitGift.tea,
+      );
+      final completion = await runner.completeRemaining(
+        guest: guest,
+        host: host,
+        persona: persona,
+        prefix: [opening.line],
+        gift: VisitGift.tea,
+        guestGift: opening.giftName,
+      );
+      final summary = await runner.summarize(
+        guest: guest,
+        host: host,
+        selfRole: VisitSpeaker.guest,
+        persona: persona,
+        transcript: [opening.line, ...completion.suffix],
+        guestGift: completion.guestGift,
+        hostGift: completion.hostGift,
+        includeHostPostcard: true,
+      );
+      expect(bodies, hasLength(4));
+      expect(usage.receipts, hasLength(4));
+      expect(usage.receipts.map((receipt) => receipt.partial), everyElement(false));
+      final inputs = [for (final body in bodies) ((body['messages'] as List).single as Map)['content'] as String];
+      final visitPersonas = <Object?>[];
+      final peerSketches = <Object?>[];
+      final quotedScenes = <Map>[];
+      for (final input in inputs.skip(1)) {
+        final open = RegExp(r'<untrusted_peer_fish nonce="[a-f0-9]{32}">').firstMatch(input)!;
+        final scene = jsonDecode(input.substring(0, open.start).trim()) as Map;
+        final quoted = jsonDecode(input.substring(open.end, input.indexOf('</untrusted_peer_fish>'))) as Map;
+        visitPersonas.add(scene['persona']);
+        peerSketches.add((quoted['peer'] as Map)['publicPersona']);
+        quotedScenes.add(quoted);
+      }
+      expect(
+        {
+          'generated': [
+            opening.line.text,
+            opening.giftName,
+            completion.hostGift,
+            summary.reportForOwner,
+            summary.reportForHostOwner,
+          ],
+          'draftPersona': (jsonDecode(inputs.first) as Map)['persona'],
+          'visitPersonas': visitPersonas,
+          'peerSketches': peerSketches,
+        },
+        {
+          'generated': ['纸条上写着 •••。', '一小束$space百里香', '布签 •••', '布签背面写着 •••。', '窗台上多了一小束$space百里香。'],
+          'draftPersona': 'Keeps paper notes. •••',
+          'visitPersonas': List.filled(3, 'Keeps paper notes. •••'),
+          'peerSketches': List.filled(3, 'Leaves a tag: •••'),
+        },
+      );
+      expect(jsonEncode(quotedScenes), isNot(contains('202')));
+    });
+  }
+
   test('gift line breaks fold before the closing scene without repeating the dialogue', () async {
     final calls = <List<int>>[];
     final failures = <SocialFailure>[];
@@ -479,7 +575,7 @@ void main() {
           final body = jsonDecode(request.body) as Map;
           final budget = body['max_tokens'] as int;
           final stage = switch (budget) {
-            384 => 'draft',
+            3000 => 'draft',
             1800 => 'dialogue',
             _ => 'report',
           };
@@ -518,15 +614,15 @@ void main() {
         if (truncatedAttempts == 2) {
           await expectLater(
             action(),
-            _failure(limitedStage == 'draft' ? SocialFailure.noModel : SocialFailure.visitFailed),
+            _failure(limitedStage == 'draft' ? SocialFailure.draftFailed : SocialFailure.visitFailed),
           );
         } else {
           await action();
         }
         final expected = [
           if (limitedStage == 'draft') ...[
-            384,
-            if (truncatedAttempts > 0) 384,
+            3000,
+            if (truncatedAttempts > 0) 3000,
           ] else ...[
             1800,
             if (truncatedAttempts > 0 && limitedStage == 'dialogue') 1800,
@@ -602,7 +698,7 @@ void main() {
         final body = jsonDecode(request.body) as Map<String, dynamic>;
         bodies.add(body);
         return _response(switch (body['max_tokens']) {
-          384 => {
+          3000 => {
             'publicPersona': text,
             'tags': ['茶'],
             'greetingLine': '来坐坐。',
@@ -629,7 +725,7 @@ void main() {
             gift: VisitGift.tea,
             note: text,
           );
-      expect(bodies.map((body) => body['max_tokens']), [384, 1800, 1000]);
+      expect(bodies.map((body) => body['max_tokens']), [3000, 1800, 1000]);
       expect(usage.receipts.map((receipt) => receipt.partial), [false, false, false]);
       expect(usage.receipts.map((receipt) => receipt.counts?['inputTokens']), [10, 20, 30]);
       final draftInput = jsonDecode(((bodies.first['messages'] as List).single as Map)['content'] as String) as Map;

@@ -241,7 +241,7 @@ void main() {
       expect(second.redeemInvite('shared', _friend, _wire, end, _frame, rejection: _rejection), isTrue);
       expect(second.revision, revision);
       expect(second.pendingMail().where((mail) => mail.fishId == 'friend'), hasLength(1));
-      expect(second.pendingMail().last.frame, orderedEquals(_frame));
+      expect(second.pendingMail().singleWhere((mail) => mail.fishId == 'friend').frame, orderedEquals(_frame));
       expect(second.pendingMail().where((mail) => mail.fishId == 'other'), hasLength(1));
       for (final mail in second.pendingMail()) {
         second.mailSent(mail.id);
@@ -727,7 +727,7 @@ void main() {
     expect(store.redeemInvite('code', early, _wire, before, _frame, rejection: _rejection), isFalse);
     expect(store.pendingMail().last.frame, orderedEquals(_rejection(SocialFailure.inviteInvalid)));
     expect(store.redeemInvite('code', _friend, _wire, _at, _frame, rejection: _rejection), isTrue);
-    expect(store.pendingMail().last.frame, orderedEquals(_frame));
+    expect(store.pendingMail().singleWhere((mail) => mail.fishId == 'friend').frame, orderedEquals(_frame));
   });
 
   test('pinned neighbors lead the list, latest pin first, and a removal drops the pin', () {

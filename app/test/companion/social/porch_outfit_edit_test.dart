@@ -83,6 +83,128 @@ void main() {
     expect(social.state.card!.greetingLine, '进来坐。');
   });
 
+  testWidgets('an edit that fails to go out stays for the next try', (tester) async {
+    final social = await openWornField(tester, input: '晴天也听黑胶的慢热小鲸鱼。');
+    social.publishFailure = const SocialException(SocialFailure.offline);
+    await saveEdit(tester);
+    expect(social.state.card!.publicPersona, sampleMyCard.publicPersona);
+    expect(find.text('晴天也听黑胶的慢热小鲸鱼。'), findsOneWidget);
+
+    await tester.tap(find.text('“${sampleMyCard.greetingLine}”'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.enterText(find.byType(TextField).last, '进来坐。');
+    await saveEdit(tester);
+    expect(social.state.card!.publicPersona, '晴天也听黑胶的慢热小鲸鱼。');
+    expect(social.state.card!.greetingLine, '进来坐。');
+  });
+
+  testWidgets('a rejected edit is dropped so the next edit can go out', (tester) async {
+    final social = await openWornField(tester, input: '晴天也听黑胶的慢热小鲸鱼。');
+    social.publishFailure = const SocialException(SocialFailure.privateText);
+    await saveEdit(tester);
+    expect(find.text('晴天也听黑胶的慢热小鲸鱼。'), findsNothing);
+
+    await tester.tap(find.text('“${sampleMyCard.greetingLine}”'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.enterText(find.byType(TextField).last, '进来坐。');
+    await saveEdit(tester);
+    expect(social.state.card!.publicPersona, sampleMyCard.publicPersona);
+    expect(social.state.card!.greetingLine, '进来坐。');
+  });
+
+  testWidgets('a name the card cannot carry stays in the editor, counted as the card counts', (tester) async {
+    final social = await openWornField(tester, fieldText: sampleMyCard.fishName, input: '👍🏽' * 13);
+    await tester.pump();
+    expect(find.text('26/24'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, '好了').last);
+    await tester.pump();
+    expect(find.byType(TextField), findsOneWidget);
+    expect(social.calls, isNot(contains('publish')));
+
+    await tester.enterText(find.byType(TextField).last, '👍🏽' * 12);
+    await tester.pump();
+    expect(find.text('24/24'), findsOneWidget);
+    await saveEdit(tester);
+    expect(social.state.card!.fishName, '👍🏽' * 12);
+  });
+
+  testWidgets('a rejected edit gives back the offline edit before it', (tester) async {
+    final social = await openWornField(tester, input: '晴天也听黑胶的慢热小鲸鱼。');
+    social.publishFailure = const SocialException(SocialFailure.offline);
+    await saveEdit(tester);
+
+    await tester.tap(find.text('“${sampleMyCard.greetingLine}”'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.enterText(find.byType(TextField).last, 'alice@example.org');
+    social.publishFailure = const SocialException(SocialFailure.privateText);
+    await saveEdit(tester);
+    expect(find.text('晴天也听黑胶的慢热小鲸鱼。'), findsOneWidget);
+
+    await tester.tap(find.text('“${sampleMyCard.greetingLine}”'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.enterText(find.byType(TextField).last, '进来坐。');
+    await saveEdit(tester);
+    expect(social.state.card!.publicPersona, '晴天也听黑胶的慢热小鲸鱼。');
+    expect(social.state.card!.greetingLine, '进来坐。');
+  });
+
+  testWidgets('two queued edits that are both rejected leave the worn card', (tester) async {
+    final social = await openWornField(tester, input: 'alice@example.org');
+    social.publishRejects = (card) => card.publicPersona.contains('@');
+    final held = social.publishGate = Completer<void>();
+    await saveEdit(tester);
+
+    await tester.tap(find.text('“${sampleMyCard.greetingLine}”'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.enterText(find.byType(TextField).last, '进来坐。');
+    await saveEdit(tester);
+    held.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('alice@example.org'), findsNothing);
+    expect(find.text(sampleMyCard.publicPersona), findsOneWidget);
+  });
+
+  testWidgets('an offline edit outlasts two queued edits that are rejected', (tester) async {
+    final social = await openWornField(tester, input: '晴天也听黑胶的慢热小鲸鱼。');
+    social.publishFailure = const SocialException(SocialFailure.offline);
+    await saveEdit(tester);
+
+    social.publishRejects = (card) => card.greetingLine.contains('@');
+    final held = social.publishGate = Completer<void>();
+    for (final greeting in ['alice@example.org', 'alice@example.org 进来坐']) {
+      await tester.tap(find.textContaining(greeting == 'alice@example.org' ? sampleMyCard.greetingLine : 'alice@'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.enterText(find.byType(TextField).last, greeting);
+      await saveEdit(tester);
+    }
+    held.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('晴天也听黑胶的慢热小鲸鱼。'), findsOneWidget);
+    expect(find.textContaining('alice@'), findsNothing);
+  });
+
+  testWidgets('wearing a new outfit drops an edit that never went out', (tester) async {
+    final social = await openWornField(tester, input: '晴天也听黑胶的慢热小鲸鱼。');
+    social.publishFailure = const SocialException(SocialFailure.offline);
+    await saveEdit(tester);
+    await social.draftCard();
+    await tester.pump(const Duration(milliseconds: 500));
+    final wear = find.text('就穿这件出门');
+    await tester.ensureVisible(wear);
+    await tester.tap(wear);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(social.calls.where((c) => c == 'publish'), hasLength(2));
+    expect(find.text('晴天也听黑胶的慢热小鲸鱼。'), findsNothing);
+  });
+
   testWidgets('her own card offers a way back in once the line about her is cleared', (tester) async {
     final social = await openWornField(tester, input: '');
     await saveEdit(tester);

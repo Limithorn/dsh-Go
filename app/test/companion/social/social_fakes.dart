@@ -31,6 +31,8 @@ class FakeSocialController extends CompanionSocialController {
     bool? sharePulse,
     bool? hidden,
     bool? receiveGuests,
+    int? hostDailyCap,
+    bool clearHostDailyCap = false,
     bool? shareVisitMemories,
     bool? hasRetryableVisits,
   }) => CompanionSocialState(
@@ -47,6 +49,7 @@ class FakeSocialController extends CompanionSocialController {
     sharePulse: sharePulse ?? state.sharePulse,
     hidden: hidden ?? state.hidden,
     receiveGuests: receiveGuests ?? state.receiveGuests,
+    hostDailyCap: clearHostDailyCap ? null : hostDailyCap ?? state.hostDailyCap,
     shareVisitMemories: shareVisitMemories ?? state.shareVisitMemories,
     hasRetryableVisits: hasRetryableVisits ?? state.hasRetryableVisits,
   );
@@ -59,11 +62,18 @@ class FakeSocialController extends CompanionSocialController {
 
   /// Holds publishing until completed, as a sync ahead of it in the queue would.
   Completer<void>? publishGate;
+  Object? publishFailure;
+  bool Function(SocialCard card)? publishRejects;
 
   @override
   Future<void> publishCard(SocialCard card) async {
     calls.add('publish');
     await publishGate?.future;
+    if (publishRejects?.call(card) ?? false) throw const SocialException(SocialFailure.privateText);
+    if (publishFailure case final failure?) {
+      publishFailure = null;
+      throw failure;
+    }
     state = _with(card: card, clearDraft: true);
   }
 
@@ -132,6 +142,9 @@ class FakeSocialController extends CompanionSocialController {
     );
   }
 
+  /// Her trip ended; the room hasn't told the owner yet.
+  void comeHome(VisitPostcard postcard) => state = _with(homecoming: postcard);
+
   @override
   void acknowledgeHomecoming() => state = _with(clearHomecoming: true);
 
@@ -156,6 +169,9 @@ class FakeSocialController extends CompanionSocialController {
 
   @override
   Future<void> setReceiveGuests(bool on) async => state = _with(receiveGuests: on);
+
+  @override
+  Future<void> setHostDailyCap(int? cap) async => state = _with(hostDailyCap: cap, clearHostDailyCap: cap == null);
 
   @override
   Future<void> setShareVisitMemories(bool on) async => state = _with(shareVisitMemories: on);
