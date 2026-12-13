@@ -8,7 +8,7 @@ import 'package:dsh_app/companion/companion_float.dart' show companionPackNamePr
 import 'package:dsh_app/companion/companion_local.dart';
 import 'package:dsh_app/companion/companion_memory.dart';
 import 'package:dsh_app/companion/companion_roster.dart';
-import 'package:dsh_app/companion/companion_state.dart' show companionNameProvider;
+import 'package:dsh_app/companion/companion_state.dart' show companionNameProvider, companionPersonaProvider;
 import 'package:dsh_app/companion/social/companion_social_controller.dart';
 import 'package:dsh_app/companion/social/companion_social_roster.dart';
 import 'package:dsh_app/companion/social/diplomatic_runner.dart';
@@ -56,6 +56,24 @@ class _HandoffDisk extends InMemorySharedPreferencesStore {
       return Future.value(false);
     }
     return super.remove(key);
+  }
+}
+
+class _HeldOwnerHandoffDisk extends InMemorySharedPreferencesStore {
+  _HeldOwnerHandoffDisk(super.data) : super.withData();
+  String? holdOwner;
+  final entered = Completer<void>();
+  final release = Completer<void>();
+
+  @override
+  Future<bool> setValue(String type, String key, Object value) async {
+    final saved = await super.setValue(type, key, value);
+    if (key == 'flutter.companion_identity_owner' && value == holdOwner) {
+      holdOwner = null;
+      entered.complete();
+      await release.future;
+    }
+    return saved;
   }
 }
 
@@ -141,6 +159,7 @@ class _Worker {
   String? loseNextPostResponseFor;
   String? failNextMailGetFor;
   final rejectedMailStatus = <String, int>{};
+  final mailRetryAfter = <String, String>{};
   Future<void> Function(http.Request)? beforeRequest;
   final pulseMethods = <String>[];
   bool offlinePulse = false;
@@ -210,7 +229,11 @@ class _Worker {
         return json({});
       case ('POST', 'mail'):
         if (rejectedMailStatus[fish] case final status?) {
-          return json({'error': status == 429 ? 'mailbox_full' : 'unavailable'}, status);
+          return http.Response.bytes(
+            utf8.encode(jsonEncode({'error': status == 429 ? 'rate_limited' : 'unavailable'})),
+            status,
+            headers: {'retry-after': ?mailRetryAfter[fish]},
+          );
         }
         void deliver() {
           inbox.add({
@@ -529,6 +552,23 @@ const _memorySupportPath = '/dsh-social-memory-test';
 const _memoryProviderPath = '$_memorySupportPath/companion';
 const _memorySourceKey = 'installed:social-visit';
 
+class _InterruptedVisitStore extends SocialStore {
+  _InterruptedVisitStore(super.db);
+  Object? interruptAfterStart;
+
+  @override
+  bool startVisit(SocialVisit value, {Uint8List? frame}) {
+    final started = super.startVisit(value, frame: frame);
+    final interruption = interruptAfterStart;
+    if (started && interruption != null) {
+      interruptAfterStart = null;
+      // The SQLite admission committed, but the caller cannot make another write.
+      throw interruption;
+    }
+    return started;
+  }
+}
+
 class _FinishStore extends SocialStore {
   _FinishStore(super.db);
   final failedWrite = Completer<int>();
@@ -772,6 +812,7 @@ class _Phone {
             httpClient: httpClient,
             codec: codec,
             now: () => worker.now,
+            retryNowMilliseconds: () => worker.elapsed.inMilliseconds,
           );
         }),
         socialNowProvider.overrideWithValue(() => currentTime?.call() ?? worker.now),
@@ -1400,6 +1441,122 @@ void main() {
     return frame;
   }
 
+  test('saved lone surrogates do not prevent reopening the porch and its journal', () async {
+    await pair();
+    const oldText = '旧文字\uD800';
+    final store = await phoneStore(guest);
+    final identity = await guest.container.read(socialIdentityProvider.future);
+    final saved = await guest.codec.sign(
+      guest.state.card!.copyWith(greetingLine: oldText),
+      identity,
+      updatedAtMs: worker.now.millisecondsSinceEpoch + 1,
+    );
+    store.savePublished(saved.card, saved.json);
+    final hostWire = (await host.codec.verify((await phoneStore(host)).ownWire!)).canonical;
+    final visitId = encodeSocialBase64(Uint8List(16));
+    expect(
+      store.startVisit(
+        SocialVisit(
+          id: visitId,
+          localKey: visitId,
+          selfRole: VisitSpeaker.guest,
+          guest: saved.card,
+          host: host.state.card!,
+          guestWire: saved.canonical,
+          hostWire: hostWire,
+          rosterGeneration: store.rosterGeneration,
+          admittedAt: worker.now,
+          startedAt: worker.now,
+          deadline: worker.now.add(const Duration(hours: 24)),
+          finishedAt: worker.now,
+          gift: VisitGift.none,
+          prefix: [
+            const VisitLine(VisitSpeaker.guest, oldText),
+            const VisitLine(VisitSpeaker.host, '坐一会吧。'),
+            const VisitLine(VisitSpeaker.guest, '谢谢你。'),
+            const VisitLine(VisitSpeaker.host, '下次见。'),
+          ],
+          phase: SocialVisitPhase.done,
+          realCount: 4,
+          report: oldText,
+        ),
+      ),
+      isTrue,
+    );
+    expect(
+      store.receivePostcard(
+        VisitPostcard(
+          id: 'saved-journal',
+          kind: PostcardKind.received,
+          guest: host.state.card!,
+          host: saved.card,
+          at: worker.now,
+          report: '旧报告\uDC00',
+          guestGift: '',
+          hostGift: '',
+          transcript: [const VisitLine(VisitSpeaker.guest, oldText)],
+        ),
+      ),
+      isTrue,
+    );
+
+    guest.restart();
+    await guest.actions.sync();
+    expect(guest.state.ready, isTrue);
+    expect(guest.state.card!.greetingLine, oldText);
+    expect(guest.state.postcards.single.report, '旧报告\uDC00');
+    expect(guest.state.postcards.single.transcript.single.text, oldText);
+    final restored = (await phoneStore(guest)).visit(visitId)!;
+    expect(restored.report, oldText);
+    expect(restored.prefix.first.text, oldText);
+    expect((await guest.codec.verify(jsonDecode(restored.guestWire))).canonical, saved.canonical);
+    expect(await guest.actions.createInvite(), isNotNull);
+  });
+
+  test('new malformed text is discarded without blocking good mail in the same batch', () async {
+    await pair();
+    final identity = await guest.container.read(socialIdentityProvider.future);
+    final original = guest.state.card!;
+    final badCard = await guest.codec.sign(
+      original.copyWith(greetingLine: '新名片\uD800'),
+      identity,
+      updatedAtMs: worker.now.millisecondsSinceEpoch + 1,
+    );
+    final to = await host.codec.verify((await phoneStore(host)).ownWire!);
+    await guest.container.read(socialClientProvider).postMail(
+      host.id,
+      sealSocialMail(
+        self: identity,
+        from: badCard,
+        to: to,
+        kind: 'card',
+        at: worker.now.millisecondsSinceEpoch,
+        body: const {},
+      ),
+    );
+    for (final (id, text) in [('bad-report', '新报告\uDC00'), ('good-report', '客人留下了茶。')]) {
+      await injectDialogueFrame('postcard', {
+        'id': id,
+        'at': worker.now.millisecondsSinceEpoch,
+        'reportForHostOwner': text,
+        'guestGift': '茶',
+        'hostGift': '',
+        'transcript': [
+          {'speaker': 'guest', 'text': '我带来了茶。'},
+        ],
+      });
+    }
+
+    expect(worker.mail[host.id], hasLength(3));
+    await host.actions.sync();
+    expect(worker.mail[host.id], isEmpty);
+    expect(host.state.neighbors.single.card.greetingLine, original.greetingLine);
+    expect(host.state.postcards.single.report, '客人留下了茶。');
+    expect((await phoneStore(host)).hasVisitReceipt('received.${guest.id}.bad-report'), isFalse);
+    await host.actions.sync();
+    expect(host.state.postcards, hasLength(1));
+  });
+
   test('asynchronous neighbors each speak twice and remember one matching visit', () async {
     final (guestRunner, hostRunner, guestMemory, hostMemory) = await enableDialogues();
     await openDialogue();
@@ -1728,6 +1885,188 @@ void main() {
     });
   });
 
+  testWidgets('a pending companion handoff blocks the next host dialogue after a failed reply', (tester) async {
+    const watchdog = Duration(seconds: 10);
+    const oldKey = 'installed:host-a', newKey = 'installed:host-b';
+    const oldPersona = '喜欢在海边听雨。', newPersona = '喜欢在山间种花。';
+    late _HeldOwnerHandoffDisk disk;
+    late Completer<void> correctionEntered, failCorrection, lateReply;
+    late _Phone other;
+    Future<bool>? adopting;
+    final calls = <({String persona, String name, int slot, bool correction, int tokens})>[];
+    await tester.runAsync(() async {
+      // Construct the platform and model Futures in the same real async zone
+      // as the controllers; the outer widget build only supplies a WidgetRef.
+      final previous = SharedPreferencesStorePlatform.instance;
+      disk = _HeldOwnerHandoffDisk({
+        ...await previous.getAll(),
+        'flutter.companion_identity_owner': oldKey,
+        'flutter.companion_identity_handoff_v1': jsonEncode([1, oldKey]),
+        'flutter.companion_name': '旧伙伴',
+        'flutter.companion_persona_v1': jsonEncode({'custom': oldPersona, 'callMe': ''}),
+        'flutter.companion_identity_v1:$newKey': jsonEncode({'name': '新伙伴', 'custom': newPersona}),
+      });
+      correctionEntered = Completer<void>();
+      failCorrection = Completer<void>();
+      lateReply = Completer<void>();
+      SharedPreferencesStorePlatform.instance = disk;
+      SharedPreferences.resetStatic();
+      addTearDown(() {
+        if (!disk.release.isCompleted) disk.release.complete();
+        if (!failCorrection.isCompleted) failCorrection.complete();
+        if (!lateReply.isCompleted) lateReply.complete();
+        SharedPreferences.resetStatic();
+        SharedPreferencesStorePlatform.instance = previous;
+      });
+      guest.visitModel = _DialogueRunner(VisitSpeaker.guest);
+      host.visitModel = DiplomaticRunner(({required system, required input, required maxTokens, cancelled}) async {
+        final scene = jsonDecode(input.substring(0, input.indexOf('\n'))) as Map;
+        calls.add((
+          persona: scene['persona'] as String,
+          name: (scene['self'] as Map)['fishName'] as String,
+          slot: scene['nextSlot'] as int,
+          correction: system.contains('Return the complete JSON with the specified fields'),
+          tokens: maxTokens,
+        ));
+        if (calls.length == 1) return '{"text":';
+        if (calls.length == 2) {
+          correctionEntered.complete();
+          await failCorrection.future;
+          return '{"text":[]}';
+        }
+        await lateReply.future;
+        return '{"text":"来窗边坐一会吧。","giftName":"海边石子"}';
+      }, () => 'zh');
+      guest.restart();
+      host.restart();
+      other = _Phone(worker, '小螺')..visitModel = _DialogueRunner(VisitSpeaker.guest);
+      addTearDown(other.dispose);
+      await guest.publish();
+      await host.publish();
+      await other.publish();
+      await pair();
+      final invite = (await host.actions.createInvite())!;
+      await other.actions.acceptInvite(invite.link.toString());
+      await host.actions.sync();
+      await other.actions.sync();
+      await host.actions.sync();
+      expect(other.id, isNot(guest.id));
+      expect(host.state.neighbors.map((peer) => peer.card.fishId), unorderedEquals([guest.id, other.id]));
+      for (final phone in [guest, host, other]) {
+        final listener = phone.container.listen(companionSocialProvider, (_, _) {});
+        addTearDown(listener.close);
+        await phone.actions.sync();
+      }
+    });
+    late WidgetRef room;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: host.container,
+        child: Consumer(
+          builder: (context, ref, _) {
+            room = ref;
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      await room.read(companionPersonaProvider.notifier).ready;
+      expect(room.read(companionPersonaProvider).custom, oldPersona);
+      expect(host.state.shareVisitMemories, isFalse);
+      final hostId = host.id;
+      final hostName = host.state.card!.fishName;
+      final store = await phoneStore(host);
+      final keys = <String>[];
+      var failed = false;
+      try {
+        for (final phone in [guest, other]) {
+          final posts = (worker.mailPosts[hostId] ?? 0) + 1;
+          await phone.actions.sendVisit(hostId, gift: VisitGift.tea);
+          await worker.untilMailPosts(hostId, posts);
+          // The POST counter advances before mailSent; settle each genuine G0.
+          await phone.actions.sync();
+          keys.add('received.${phone.id}.${phone.state.outing!.visitId!}');
+        }
+        await host.actions.sync();
+        await correctionEntered.future.timeout(watchdog);
+        final before = [for (final key in keys) store.visit(key)!];
+        expect(before.map((visit) => (visit.selfRole, visit.phase, visit.prefix.length)), [
+          (VisitSpeaker.host, SocialVisitPhase.active, 1),
+          (VisitSpeaker.host, SocialVisitPhase.active, 1),
+        ]);
+        expect(store.pendingVisits(), hasLength(2));
+        final epoch = room.read(socialRosterChangeProvider);
+        final generation = store.rosterGeneration;
+        final posts = [worker.mailPosts[guest.id], worker.mailPosts[other.id]];
+        final expectedCalls = [(oldPersona, hostName, 1, false, 3000), (oldPersona, hostName, 1, true, 3000)];
+        expect(calls.map((call) => (call.persona, call.name, call.slot, call.correction, call.tokens)), expectedCalls);
+        var adoptionFinished = false;
+        disk.holdOwner = newKey;
+        adopting = companionAdoptIdentity(room, newKey).then((value) {
+          adoptionFinished = true;
+          return value;
+        });
+        await disk.entered.future.timeout(watchdog);
+        expect(room.read(companionNameProvider), '新伙伴');
+        expect(room.read(companionPersonaProvider).custom, newPersona);
+        expect(adoptionFinished, isFalse);
+        expect(room.read(socialRosterChangeProvider), epoch);
+        expect(store.rosterGeneration, generation);
+
+        failCorrection.complete();
+        // Only the ready persona Future, synchronous SQLite, and this model's
+        // pure Future callbacks remain; one event turn drains those microtasks.
+        await Future<void>.delayed(Duration.zero);
+        expect(adoptionFinished, isFalse);
+        expect(
+          calls.map((call) => (call.persona, call.name, call.slot, call.correction, call.tokens)),
+          expectedCalls,
+          reason: 'A new host reply must wait for the pending companion handoff.',
+        );
+
+        disk.release.complete();
+        expect(await adopting!.timeout(watchdog), isTrue);
+        lateReply.complete();
+        // Preferences are shared by this fixture. Only the host reconciles B;
+        // neither guest is driven after the handoff begins.
+        await host.actions.sync().timeout(watchdog);
+        expect(store.rosterGeneration, generation + 1);
+        for (final old in before) {
+          final retired = store.visit(old.localKey)!;
+          expect(retired.phase, SocialVisitPhase.cancelled);
+          expect(retired.revision, greaterThan(old.revision));
+          expect(retired.prefix.map((line) => line.text), old.prefix.map((line) => line.text));
+          expect(store.hasVisitReceipt(old.localKey), isFalse);
+        }
+        expect(calls, hasLength(2));
+        expect(store.pendingMail(), isEmpty);
+        expect(store.pendingVisitMemories(), isEmpty);
+        expect(host.state.postcards, isEmpty);
+        expect([worker.mailPosts[guest.id], worker.mailPosts[other.id]], posts);
+        expect(worker.mail[guest.id], isEmpty);
+        expect(worker.mail[other.id], isEmpty);
+      } catch (_) {
+        failed = true;
+        rethrow;
+      } finally {
+        if (!disk.release.isCompleted) disk.release.complete();
+        if (!failCorrection.isCompleted) failCorrection.complete();
+        if (!lateReply.isCompleted) lateReply.complete();
+        try {
+          // Observe both cleanups before the registered teardown restores prefs.
+          // A cleanup failure must not replace the assertion that exposed it.
+          await Future.wait<void>([
+            if (adopting case final pending?) pending.then<void>((_) {}).timeout(watchdog),
+            host.actions.sync().timeout(watchdog),
+          ], eagerError: false);
+        } catch (_) {
+          if (!failed) rethrow;
+        }
+      }
+    });
+  });
+
   test('switching to manual during asynchronous memory capture keeps her home', () async {
     final (guestRunner, hostRunner, guestMemory, _) = await enableDialogues();
     final entered = Completer<void>();
@@ -2007,6 +2346,114 @@ void main() {
     expect((await phoneStore(host)).pendingVisits(), isEmpty);
   });
 
+  test('the host daily cap admits one neighbor and sends the next visitor home to finish locally', () async {
+    final (guestRunner, hostRunner, guestMemory, hostMemory) = await enableDialogues();
+    final otherRunner = _DialogueRunner(VisitSpeaker.guest);
+    final otherMemory = _VisitMemory('other-guest-scope');
+    final other = _Phone(worker, '小螺')
+      ..visitModel = otherRunner
+      ..visitMemory = otherMemory;
+    addTearDown(other.dispose);
+    other.restart();
+    await other.publish();
+    final invite = (await host.actions.createInvite())!;
+    await other.actions.acceptInvite(invite.link.toString());
+    await host.actions.sync();
+    await other.actions.sync();
+    await host.actions.sync();
+    expect(other.id, isNot(guest.id));
+    expect(other.state.neighbors.single.card.fishId, host.id);
+    expect(host.state.neighbors.map((neighbor) => neighbor.card.fishId), unorderedEquals([guest.id, other.id]));
+    expect(other.state.pendingPairs, isEmpty);
+
+    for (final phone in [guest, host, other]) {
+      final room = phone.container.listen(companionSocialProvider, (_, _) {});
+      addTearDown(room.close);
+      await phone.actions.sync();
+    }
+    expect(host.state.hostDailyCap, 5);
+    await host.actions.setHostDailyCap(1);
+    expect(host.state.hostDailyCap, 1);
+    expect(host.state.receiveGuests, isTrue);
+    expect(host.state.hidden, isFalse);
+    final sameDay = worker.now;
+    final hostStore = await phoneStore(host);
+
+    await openDialogue();
+    final firstId = guest.state.outing!.visitId!;
+    // Finish the opening's send before a later POST can satisfy a reply barrier.
+    await guest.actions.sync();
+    for (final (sender, receiver) in [(host, guest), (guest, host), (host, guest), (guest, host)]) {
+      await syncReply(sender, receiver);
+      await sender.actions.sync();
+    }
+    await guestMemory.written.future.timeout(const Duration(seconds: 10));
+    await host.actions.sync();
+    await hostMemory.written.future.timeout(const Duration(seconds: 10));
+    final first = (await phoneStore(guest)).visit(firstId)!;
+    final admitted = hostStore.visit('received.${guest.id}.$firstId')!;
+    expect((first.phase, first.realCount), (SocialVisitPhase.done, 4));
+    expect((admitted.phase, admitted.selfRole, admitted.realCount), (SocialVisitPhase.done, VisitSpeaker.host, 4));
+    expect(admitted.admittedAt, sameDay);
+    expect(guest.state.homecoming?.id, firstId);
+    for (final postcard in [guest.state.postcards.single, host.state.postcards.single]) {
+      expect(
+        postcard.transcript.map((line) => (line.speaker, line.text)),
+        _dialogueLines.map((line) => (line.speaker, line.text)),
+      );
+    }
+    expect(guestRunner.calls, ['reply:0', 'reply:2', 'summary']);
+    expect(hostRunner.calls, ['reply:1', 'reply:3', 'summary']);
+    expect(hostMemory.captures, 1);
+    expect(hostMemory.rememberCalls, 1);
+    expect(worker.mail[guest.id], isEmpty);
+    expect(worker.mail[host.id], isEmpty);
+
+    final openingPosts = (worker.mailPosts[host.id] ?? 0) + 1;
+    await other.actions.sendVisit(host.id, gift: VisitGift.tea);
+    await worker.untilMailPosts(host.id, openingPosts);
+    await other.actions.sync();
+    final secondId = other.state.outing!.visitId!;
+    final terminalPosts = (worker.mailPosts[host.id] ?? 0) + 2;
+    await host.actions.sync();
+    final refusal = await openSocialMail(
+      await other.container.read(socialIdentityProvider.future),
+      base64Url.decode(base64Url.normalize(worker.mail[other.id]!.single['body']! as String)),
+    );
+    expect(refusal.from.card.fishId, host.id);
+    expect(refusal.kind, 'visit_decline');
+    expect(refusal.body, {'id': secondId, 'turn': 1});
+    expect(hostRunner.calls, ['reply:1', 'reply:3', 'summary']);
+    expect(hostMemory.captures, 1);
+
+    await other.actions.sync();
+    await other.until((state) => state.homecoming != null);
+    await worker.untilMailPosts(host.id, terminalPosts);
+    await otherMemory.written.future.timeout(const Duration(seconds: 10));
+    final second = (await phoneStore(other)).visit(secondId)!;
+    expect((second.phase, second.realCount), (SocialVisitPhase.done, 1));
+    expect(SocialStore.localDay(second.admittedAt), SocialStore.localDay(admitted.admittedAt));
+    expect(second.prefix.first.text, _dialogueLines.first.text);
+    expect(second.prefix, hasLength(4));
+    expect(other.state.outing, isNull);
+    expect(other.state.homecoming?.id, secondId);
+    expect(other.state.postcards.single.at, sameDay);
+    expect(otherRunner.calls, ['reply:0', 'complete:1', 'summary']);
+
+    await host.actions.sync();
+    expect(host.state.postcards, hasLength(2));
+    expect(hostStore.visit('received.${other.id}.$secondId'), isNull);
+    expect(hostRunner.calls, ['reply:1', 'reply:3', 'summary']);
+    expect(hostMemory.captures, 1);
+    expect(hostMemory.rememberCalls, 1);
+    expect(hostMemory.events, hasLength(1));
+    expect(guestRunner.oldRunCalls + otherRunner.oldRunCalls + hostRunner.oldRunCalls, 0);
+    expect(worker.now, sameDay);
+    expect(worker.mail[guest.id], isEmpty);
+    expect(worker.mail[other.id], isEmpty);
+    expect(worker.mail[host.id], isEmpty);
+  });
+
   test('closed reception brings the guest home after one inbox round trip without host model calls', () async {
     final (guestRunner, hostRunner, guestMemory, hostMemory) = await enableDialogues();
     final guestRoom = guest.container.listen(companionSocialProvider, (_, _) {});
@@ -2085,6 +2532,207 @@ void main() {
     expect(hostRunner.calls, isEmpty);
     expect(hostMemory.captures, 0);
     expect(guest.state.postcards, hasLength(1));
+  });
+
+  for (final forward in [false, true]) {
+    test('mail backoff follows elapsed time when the wall clock jumps ${forward ? 'forward' : 'backward'}', () async {
+      await pair();
+      final hostId = host.id;
+      final store = await phoneStore(guest);
+      var posts = 0;
+      worker.beforeRequest = (request) async {
+        if (request.method == 'POST' && request.url.path == '/api/fish/v1/$hostId/mail') posts++;
+      };
+      addTearDown(() => worker.beforeRequest = null);
+      worker.rejectedMailStatus[hostId] = 429;
+      worker.mailRetryAfter[hostId] = '60';
+      const greeting = '校好时间以后，茶还留在窗边。';
+      await guest.actions.publishCard(guest.state.card!.copyWith(greetingLine: greeting));
+      expect(posts, 1);
+      final pendingId = store.pendingMail().single.id;
+      worker.rejectedMailStatus.remove(hostId);
+
+      // Correct the calendar without advancing the already existing elapsed clock.
+      worker.now = forward
+          ? worker.now.add(const Duration(days: 1))
+          : worker.now.subtract(const Duration(days: 1));
+      await guest.actions.sync();
+      expect(posts, 1, reason: 'A wall-clock jump must not end the sending pause.');
+      expect(store.pendingMail().map((mail) => mail.id), [pendingId]);
+      worker.advance(const Duration(seconds: 59));
+      await guest.actions.sync();
+      expect(posts, 1);
+      expect(store.pendingMail().map((mail) => mail.id), [pendingId]);
+
+      worker.advance(const Duration(seconds: 1));
+      await guest.actions.sync();
+      expect(posts, 2, reason: 'The queued card must leave after sixty elapsed seconds.');
+      expect(store.pendingMail(), isEmpty);
+      expect(worker.mail[hostId], hasLength(1));
+      await host.actions.sync();
+      expect(host.state.neighbors.single.card.greetingLine, greeting);
+    });
+  }
+
+  test('Retry-After pauses all queued mail while inbox reads and acknowledgements continue', () async {
+    await pair();
+    final other = _Phone(worker, '新邻居');
+    addTearDown(other.dispose);
+    await other.publish();
+    final invite = (await guest.actions.createInvite())!;
+    await other.actions.acceptInvite(invite.link.toString());
+    await guest.actions.sync();
+    await other.actions.sync();
+    await guest.actions.sync();
+    final guestId = guest.id;
+    final targets = guest.state.neighbors.map((neighbor) => neighbor.card.fishId).toList();
+    expect(targets, hasLength(2));
+    final store = await phoneStore(guest);
+    final attempts = <String>[];
+    var reads = 0;
+    var acknowledgements = 0;
+    worker.beforeRequest = (request) async {
+      final path = request.url.path;
+      if (request.method == 'POST' && path.endsWith('/mail') && targets.contains(request.url.pathSegments[3])) {
+        attempts.add(request.url.pathSegments[3]);
+      }
+      if (request.method == 'GET' && path == '/api/fish/v1/$guestId/mail') reads++;
+      if (request.method == 'POST' && path == '/api/fish/v1/$guestId/mail/ack') {
+        expect((jsonDecode(request.body) as Map)['ids'], isNotEmpty);
+        acknowledgements++;
+      }
+    };
+    addTearDown(() => worker.beforeRequest = null);
+    worker.rejectedMailStatus[targets.first] = 429;
+    worker.mailRetryAfter[targets.first] = '60';
+    await guest.actions.publishCard(guest.state.card!.copyWith(greetingLine: '我把茶放在窗边。'));
+    expect(attempts, [targets.first]);
+    expect(store.pendingMail(), hasLength(2));
+    worker.rejectedMailStatus.remove(targets.first);
+
+    // A peer's incoming update must still be read and ACKed during the pause.
+    await host.actions.publishCard(host.state.card!.copyWith(greetingLine: '窗边的位置还留着。'));
+    expect(worker.mail[guestId], hasLength(1));
+    worker.advance(const Duration(seconds: 59));
+    await guest.actions.sync();
+    await guest.actions.sync();
+    expect(reads, 2);
+    expect(acknowledgements, 1);
+    expect(worker.mail[guestId], isEmpty);
+    expect(attempts, [targets.first]);
+    expect(store.pendingMail(), hasLength(2));
+    for (final target in targets) {
+      expect(worker.mail[target], isEmpty);
+    }
+
+    worker.advance(const Duration(seconds: 1));
+    await guest.actions.sync();
+    expect(reads, 3);
+    expect(attempts, [targets.first, targets.first, targets.last]);
+    expect(store.pendingMail(), isEmpty);
+    for (final receiver in [host, other]) {
+      expect(worker.mail[receiver.id], hasLength(1));
+      await receiver.actions.sync();
+      expect(receiver.state.neighbors.single.card.greetingLine, '我把茶放在窗边。');
+    }
+  });
+
+  test('Retry-After keeps an unanswered opening until the decline can be sent', () async {
+    final (guestRunner, hostRunner, _, hostMemory) = await enableDialogues();
+    await host.actions.setReceiveGuests(false);
+    await openDialogue();
+    await guest.actions.sync();
+    final guestId = guest.id;
+    final hostId = host.id;
+    final opening = Map<String, Object?>.of(worker.mail[hostId]!.single);
+    final visitId = guest.state.outing!.visitId!;
+    var attempts = 0;
+    var reads = 0;
+    var acknowledgements = 0;
+    worker.beforeRequest = (request) async {
+      final path = request.url.path;
+      if (request.method == 'POST' && path == '/api/fish/v1/$guestId/mail') attempts++;
+      if (request.method == 'GET' && path == '/api/fish/v1/$hostId/mail') reads++;
+      if (request.method == 'POST' && path == '/api/fish/v1/$hostId/mail/ack') {
+        expect((jsonDecode(request.body) as Map)['ids'], isNotEmpty);
+        acknowledgements++;
+      }
+    };
+    addTearDown(() => worker.beforeRequest = null);
+    worker.rejectedMailStatus[guestId] = 429;
+    worker.mailRetryAfter[guestId] = '60';
+    await expectLater(host.actions.sync(), _failsWith(SocialFailure.rateLimited));
+    expect(attempts, 1);
+    expect(worker.mail[hostId], [opening]);
+    worker.rejectedMailStatus.remove(guestId);
+
+    await guest.actions.publishCard(guest.state.card!.copyWith(greetingLine: '我把茶放在窗边。'));
+    expect(worker.mail[hostId], hasLength(2));
+    worker.advance(const Duration(seconds: 59));
+    await host.actions.sync();
+    await host.actions.sync();
+    expect(reads, 3);
+    expect(acknowledgements, 1);
+    expect(attempts, 1);
+    expect(worker.mail[hostId], [opening]);
+
+    worker.advance(const Duration(seconds: 1));
+    await host.actions.sync();
+    expect(reads, 4);
+    expect(acknowledgements, 2);
+    expect(attempts, 2);
+    expect(worker.mail[hostId], isEmpty);
+    final recipient = await SocialIdentity.load(guest.identity);
+    final delivered = worker.mail[guestId]!.single;
+    final mail = await openSocialMail(
+      recipient,
+      base64Url.decode(base64Url.normalize(delivered['body']! as String)),
+    );
+    expect(mail.kind, 'visit_decline');
+    expect(mail.body, {'id': visitId, 'turn': 1});
+    expect((await phoneStore(host)).pendingVisits(), isEmpty);
+    expect(hostRunner.calls, isEmpty);
+    expect(hostRunner.oldRunCalls, 0);
+    expect(hostMemory.captures, 0);
+    expect(hostMemory.rememberCalls, 0);
+    expect(guestRunner.calls, ['reply:0']);
+  });
+
+  test('foreground pairing still posts during backoff without shortening an earlier deadline', () async {
+    await pair();
+    final hostId = host.id;
+    final attempts = <String>[];
+    worker.beforeRequest = (request) async {
+      if (request.method == 'POST' && request.url.path == '/api/fish/v1/$hostId/mail') {
+        attempts.add(request.url.path);
+      }
+    };
+    addTearDown(() => worker.beforeRequest = null);
+    worker.rejectedMailStatus[hostId] = 429;
+    worker.mailRetryAfter[hostId] = '3600';
+    await guest.actions.publishCard(guest.state.card!.copyWith(greetingLine: '我把茶放在窗边。'));
+    expect(attempts, hasLength(1));
+
+    final invite = (await host.actions.createInvite())!;
+    worker.mailRetryAfter[hostId] = '60';
+    await expectLater(guest.actions.acceptInvite(invite.link.toString()), _failsWith(SocialFailure.rateLimited));
+    expect(attempts, hasLength(2));
+    final store = await phoneStore(guest);
+    expect(store.pendingMail(), hasLength(2));
+    expect(guest.state.pendingPairs.single.card.fishId, hostId);
+    worker.rejectedMailStatus.remove(hostId);
+
+    worker.advance(const Duration(seconds: 60));
+    await guest.actions.sync();
+    expect(attempts, hasLength(2));
+    expect(store.pendingMail(), hasLength(2));
+    expect(worker.mail[hostId], isEmpty);
+
+    worker.advance(const Duration(seconds: 3540));
+    await guest.actions.sync();
+    expect(attempts, hasLength(4));
+    expect(store.pendingMail(), isEmpty);
+    expect(worker.mail[hostId], hasLength(2));
   });
 
   for (final status in [429, 503]) {
@@ -2177,6 +2825,117 @@ void main() {
     expect(guestRunner.calls, ['reply:0', 'reply:2']);
     expect(guest.state.outing!.waitingForReply, isTrue);
     expect(worker.mail[guest.id], isEmpty);
+  });
+
+  test('a missing host card stays in fallback after admission is interrupted', () async {
+    const watchdog = Duration(seconds: 10);
+    late _InterruptedVisitStore store;
+    final phone = _Phone(
+      worker,
+      '出门的小鱼',
+      openStore: (path) => store = _InterruptedVisitStore(sqlite3.open('$path/social.sqlite')),
+    );
+    addTearDown(phone.dispose);
+    final guestRunner = _DialogueRunner(VisitSpeaker.guest);
+    final hostRunner = _DialogueRunner(VisitSpeaker.host);
+    phone.visitModel = guestRunner;
+    host.visitModel = hostRunner;
+    host.restart();
+    await phone.publish();
+    await host.actions.sync();
+    final invite = (await host.actions.createInvite())!;
+    await phone.actions.acceptInvite(invite.link.toString());
+    await host.actions.sync();
+    await phone.actions.sync();
+    await host.actions.sync();
+    await host.actions.setHidden(true);
+    await pumpEventQueue();
+
+    final guestId = phone.id;
+    final hostId = host.id;
+    expect(phone.state.neighbors.single.card.fishId, hostId);
+    expect(worker.cards.containsKey(hostId), isFalse);
+    expect(worker.mail[hostId], isEmpty);
+    final posts = worker.mailPosts[hostId] ?? 0;
+    var cardReads = 0;
+    worker.beforeRequest = (request) async {
+      if (request.method == 'GET' && request.url.path == '/api/fish/v1/$hostId/card') cardReads++;
+    };
+    addTearDown(() => worker.beforeRequest = null);
+
+    final interruption = StateError('Stopped after the visit admission committed.');
+    store.interruptAfterStart = interruption;
+    await expectLater(
+      phone.actions.sendVisit(hostId, gift: VisitGift.tea),
+      throwsA(same(interruption)),
+    );
+    final admitted = store.pendingVisits().single;
+    expect(admitted.prefix, isEmpty);
+    expect(admitted.realCount, 0);
+    expect(store.pendingMail(), isEmpty);
+    expect(guestRunner.calls, isEmpty);
+    expect(hostRunner.calls, isEmpty);
+    expect(worker.mailPosts[hostId] ?? 0, posts);
+    expect(cardReads, 1);
+
+    final firstStep = Completer<String>();
+    guestRunner.beforeStep = (step) async {
+      if (!firstStep.isCompleted) firstStep.complete(step);
+    };
+    addTearDown(() => guestRunner.beforeStep = null);
+    // Reopen the actual committed database with the same identity, without
+    // another card lookup or a clock advance that could conceal lost fallback.
+    phone.restart();
+    await phone.actions.sync();
+    expect(await firstStep.future.timeout(watchdog), 'complete:0');
+    await worker.untilMailPosts(hostId, posts + 2);
+    await phone.actions.sync();
+
+    final completed = store.visit(admitted.localKey)!;
+    final sent = phone.state.postcards.single;
+    expect(completed.phase, SocialVisitPhase.done);
+    expect(completed.realCount, 0);
+    expect(completed.admittedAt, admitted.admittedAt);
+    expect(sent.id, admitted.id);
+    expect(phone.state.homecoming?.id, admitted.id);
+    expect(phone.state.outing, isNull);
+    expect(sent.transcript.map((line) => line.text), [
+      for (var i = 0; i < 4; i++) '补完的第 $i 句话。',
+    ]);
+    expect(guestRunner.calls, ['complete:0', 'summary']);
+    expect(guestRunner.oldRunCalls, 0);
+    expect(cardReads, 1);
+    expect(store.pendingVisits(), isEmpty);
+    expect(store.pendingMail(), isEmpty);
+
+    final identity = await SocialIdentity.load(host.identity);
+    final delivered = <SocialMail>[];
+    for (final frame in worker.mail[hostId]!) {
+      final mail = await openSocialMail(
+        identity,
+        base64Url.decode(base64Url.normalize(frame['body']! as String)),
+      );
+      delivered.add(mail);
+    }
+    expect(delivered.map((mail) => mail.kind), ['visit_end', 'postcard']);
+    expect(delivered.first.body['realCount'], 0);
+    for (final mail in delivered) {
+      expect(mail.from.card.fishId, guestId);
+      expect(mail.body['id'], admitted.id);
+      expect(mail.body['transcript'], [
+        for (final line in sent.transcript) {'speaker': line.speaker.name, 'text': line.text},
+      ]);
+    }
+
+    await host.actions.sync();
+    expect(
+      host.state.postcards.single.transcript.map((line) => line.text),
+      sent.transcript.map((line) => line.text),
+    );
+    expect(hostRunner.calls, isEmpty);
+    expect(hostRunner.oldRunCalls, 0);
+    expect((await phoneStore(host)).pendingVisits(), isEmpty);
+    expect(worker.mail[hostId], isEmpty);
   });
 
   test('a host opening after fallback keeps the guest report without another model call', () async {
@@ -2502,6 +3261,87 @@ void main() {
     expect(restored.ready, isTrue);
     expect(restored.card?.fishId, before.card!.fishId);
     expect(restored.neighbors.map((peer) => peer.card.fishId), before.neighbors.map((peer) => peer.card.fishId));
+  });
+
+  test('showing the room resumes a visit after a hidden sync finishes without another manual poll', () async {
+    const watchdog = Duration(seconds: 10);
+    final (guestRunner, hostRunner) = await enableRealVisitMemory();
+    final slim = guest.container.read(slimModeProvider.notifier);
+    await slim.ready;
+    final actions = guest.actions;
+    final room = guest.container.listen(companionSocialProvider.select((state) => state.visitFailure), (_, _) {});
+    addTearDown(room.close);
+    await guest.container.pump();
+    await actions.sync();
+    await openDialogue();
+    await actions.sync();
+    final guestId = guest.id;
+    final hostId = host.id;
+    final store = await phoneStore(guest);
+    final visitId = guest.state.outing!.visitId!;
+    final before = store.visit(visitId)!;
+    final postsBeforeHide = worker.mailPosts[hostId] ?? 0;
+    final automaticRead = Completer<void>();
+    var awaitingShow = false;
+    var hiddenReads = 0;
+    worker.beforeRequest = (request) async {
+      if (request.method != 'GET' || request.url.path != '/api/fish/v1/$guestId/mail') return;
+      if (!guest.container.read(slimModeProvider).shows(SlimFeature.companion)) {
+        hiddenReads++;
+      } else if (awaitingShow && !automaticRead.isCompleted) {
+        automaticRead.complete();
+      }
+    };
+    addTearDown(() => worker.beforeRequest = null);
+
+    await slim.show(SlimFeature.companion, false);
+    await guest.container.pump();
+    // The room listener keeps the rebuilt controller alive. Its captured sync
+    // completes while hidden; showing the feature must not reuse that future.
+    await actions.sync().timeout(watchdog);
+    await guest.container.pump();
+    expect(guest.container.read(slimModeProvider).shows(SlimFeature.companion), isFalse);
+    final replyPosts = (worker.mailPosts[guestId] ?? 0) + 1;
+    await host.actions.sync();
+    await worker.untilMailPosts(guestId, replyPosts);
+    expect(worker.mail[guestId], hasLength(1));
+    expect(guestRunner.calls, ['reply:0']);
+    expect(hiddenReads, 0);
+    expect(worker.mailPosts[hostId], postsBeforeHide);
+    final paused = store.visit(visitId)!;
+    expect(paused.phase, SocialVisitPhase.active);
+    expect(paused.revision, before.revision);
+    expect(paused.prefix.map((line) => line.text), before.prefix.map((line) => line.text));
+
+    awaitingShow = true;
+    await slim.show(SlimFeature.companion, true);
+    // No manual guest sync here: the real show setting must receive H0 and
+    // produce G1 through its existing automatic room entry.
+    await automaticRead.future.timeout(watchdog);
+    await worker.untilMailPosts(hostId, postsBeforeHide + 1);
+    expect(guestRunner.calls, ['reply:0', 'reply:2']);
+    expect(worker.mail[guestId], isEmpty);
+    expect(store.visit(visitId)!.prefix, hasLength(3));
+
+    await syncReply(host, guest);
+    await syncReply(guest, host);
+    await host.actions.sync();
+    await awaitMemoryAcknowledgement(guest);
+    await awaitMemoryAcknowledgement(host);
+    final visits = [store.visit(visitId)!, (await phoneStore(host)).visit('received.$guestId.$visitId')!];
+    expect(visits.map((visit) => visit.phase), everyElement(SocialVisitPhase.done));
+    expect(visits.map((visit) => visit.realCount), [4, 4]);
+    expect(guestRunner.calls, ['reply:0', 'reply:2', 'summary']);
+    expect(hostRunner.calls, ['reply:1', 'reply:3', 'summary']);
+    for (final phone in [guest, host]) {
+      expect(phone.state.postcards, hasLength(1));
+      expect(phone.state.postcards.single.transcript.map((line) => line.text), _dialogueLines.map((line) => line.text));
+      expect(phone.memoryOwner!.store.cards(), hasLength(1));
+      expect(phone.memoryOwner!.store.cards().single['text'], contains(_dialogueLines.last.text));
+      expect((await phoneStore(phone)).pendingVisitMemories(), isEmpty);
+    }
+    expect(worker.mail[guestId], isEmpty);
+    expect(worker.mail[hostId], isEmpty);
   });
 
   test('showing her again syncs a room that stayed open while she was put away', () async {
@@ -3584,6 +4424,11 @@ void main() {
       '月' * 14 + 'password=x',
       startsWith('月' * 14),
     ),
+    (
+      'a generated outfit keeps the contact masking already applied to the room name',
+      'Fern reed@例子.test',
+      'Fern •••',
+    ),
   ]) {
     test(description, () async {
       const persona = '下雨时在窗台看水滴。';
@@ -4180,6 +5025,67 @@ void main() {
     await guest.actions.sync();
     expect(guest.state.pace.customDays, 0);
     expect(guest.state.pace.perNeighborDailyCap, 0);
+  });
+
+  test('hiding stays after an in-flight card update when the room is rebuilt', () async {
+    const watchdog = Duration(seconds: 5);
+    final slim = guest.container.read(slimModeProvider.notifier);
+    await slim.ready;
+    final actions = guest.actions;
+    final room = guest.container.listen(companionSocialProvider, (_, _) {});
+    addTearDown(room.close);
+    await actions.sync();
+    final id = guest.id;
+    final store = await phoneStore(guest);
+    final entered = Completer<void>();
+    final release = Completer<void>();
+    final methods = <String>[];
+    worker.beforeRequest = (request) async {
+      if (request.url.path != '/api/fish/v1/$id/card' || !['PUT', 'DELETE'].contains(request.method)) return;
+      methods.add(request.method);
+      if (request.method == 'PUT' && !entered.isCompleted) {
+        entered.complete();
+        await release.future;
+      }
+    };
+    final errors = <Object>[];
+    final operations = <Future<void>>[
+      actions.publishCard(guest.state.card!.copyWith(greetingLine: '门前的花开了')).catchError(errors.add),
+    ];
+    try {
+      await entered.future.timeout(watchdog);
+      operations.add(actions.setHidden(true).catchError(errors.add));
+      await guest.until((state) => state.hidden).timeout(watchdog);
+      expect(store.hidden, isTrue);
+
+      await slim.show(SlimFeature.companion, false);
+      await guest.container.pump();
+      await actions.sync().timeout(watchdog);
+      await slim.show(SlimFeature.companion, true);
+      operations.add(guest.actions.sync().catchError(errors.add));
+      await guest.until((state) => state.ready && state.hidden).timeout(watchdog);
+      await guest.container.pump();
+      // The rebuilt room can finish its local reads, but its withdrawal must
+      // still wait for the old request already handed to the HTTP client.
+      await Future<void>.delayed(Duration.zero);
+      expect(methods, ['PUT']);
+      expect(store.pendingHosting, isNotNull);
+    } finally {
+      release.complete();
+      try {
+        await Future.wait(operations).timeout(watchdog);
+      } catch (error) {
+        errors.add(error);
+      } finally {
+        worker.beforeRequest = null;
+      }
+    }
+    expect(errors, isEmpty);
+    expect(guest.state.hidden, isTrue);
+    expect(guest.state.hostingPending, isFalse);
+    expect(store.pendingHosting, isNull);
+    expect(methods, ['PUT', 'DELETE']);
+    expect(worker.cards.containsKey(id), isFalse);
   });
 
   test('queued hosting uses the persisted hidden choice after a failed refresh', () async {
@@ -5219,6 +6125,55 @@ void main() {
     );
   });
 
+  test('island claim network errors preserve the approved card for an explicit retry', () async {
+    const login = 'river';
+    const dna = WhaleIslandDna.defaultPreview;
+    final previousWire = List<int>.of(worker.cards[guest.id]!);
+    worker.claim = WhaleIslandClaimResult(
+      serialNo: 17,
+      githubId: 23,
+      handle: login,
+      dna: dna,
+      dnaHash: dna.dnaHash,
+      claimedAt: '2026-12-08T12:00:00Z',
+      totalClaimed: 30,
+      fishId: guest.id,
+    );
+    SharedPreferences.setMockInitialValues({
+      easterEggStorageKey: jsonEncode({
+        'stargazer': {
+          'githubId': 23,
+          'login': login,
+          'starredAtMs': 1,
+          'verifiedAtMs': 2,
+          'serialNo': 17,
+          'islandDna': dna.toJson(),
+        },
+      }),
+    });
+    await guest.account.write(workshopAccountKey, jsonEncode({'token': 'fixtureOnly', 'id': 23, 'login': login}));
+    guest.restart();
+    await guest.actions.draftCard();
+    final draft = guest.state.draft!;
+    guest.afterResponse = (request, _) async {
+      if (request.url.path == '/api/island/claim') throw http.ClientException('The claim response was lost');
+    };
+
+    await expectLater(guest.actions.publishCard(draft), _failsWith(SocialFailure.offline));
+    expect(worker.claimHeaders, hasLength(1));
+    expect(worker.cards[guest.id], previousWire);
+    expect(guest.state.card!.githubLogin, isNull);
+    expect(guest.state.draft!.githubLogin, login);
+    expect(guest.state.hostingPending, isFalse);
+
+    guest.afterResponse = null;
+    await guest.actions.publishCard(draft);
+    final hosted = await guest.codec.verify(jsonDecode(utf8.decode(worker.cards[guest.id]!)));
+    expect(hosted.card.githubLogin, login);
+    expect(guest.state.draft, isNull);
+    expect(worker.claimHeaders, hasLength(2));
+  });
+
   test('cold-start drafts use restored settings and claim only the matching signed-in account', () async {
     final issuer = await SocialIdentity.load(MemorySecretStore());
     const dna = WhaleIslandDna.defaultPreview;
@@ -5956,6 +6911,125 @@ void main() {
     await host.actions.sync();
     await guest.actions.sync();
     expect(guest.state.neighbors.single.card.fishId, host.id);
+  });
+
+  test('a repeated pair keeps its queued confirmation ahead of the first visit', () async {
+    const watchdog = Duration(seconds: 10);
+    final guestRunner = _DialogueRunner(VisitSpeaker.guest);
+    final hostRunner = _DialogueRunner(VisitSpeaker.host);
+    guest.visitModel = guestRunner;
+    host.visitModel = hostRunner;
+    guest.restart();
+    host.restart();
+    await guest.actions.sync();
+    await host.actions.sync();
+    await pumpEventQueue();
+    final guestId = guest.id;
+    final hostId = host.id;
+    final guestStore = await phoneStore(guest);
+    final hostStore = await phoneStore(host);
+    final startedAt = worker.now;
+
+    // Here the visitor issues the code; its host is still awaiting confirmation.
+    final invite = (await guest.actions.createInvite())!;
+    await host.actions.acceptInvite(invite.link.toString());
+    final originalPair = Map<String, Object?>.of(worker.mail[guestId]!.single);
+    final guestAck = '/api/fish/v1/$guestId/mail/ack';
+    var failedAcks = 0;
+    worker.beforeRequest = (request) async {
+      if (request.method == 'POST' && request.url.path == guestAck) {
+        failedAcks++;
+        throw http.ClientException('ACK request failed');
+      }
+    };
+    addTearDown(() {
+      worker.beforeRequest = null;
+      guest.afterResponse = null;
+      worker.rejectedMailStatus.remove(hostId);
+    });
+    await expectLater(guest.actions.sync(), _failsWith(SocialFailure.offline));
+    worker.beforeRequest = null;
+    expect(failedAcks, 1);
+    expect(guest.state.neighbors.single.card.fishId, hostId);
+    expect(host.state.neighbors, isEmpty);
+    expect(host.state.pendingPairs.single.card.fishId, guestId);
+    expect(guestStore.pendingMail(), hasLength(1));
+    expect(worker.mail[guestId], [originalPair]);
+    expect(worker.mail[hostId], isEmpty);
+
+    // Observe the already constructed 503 response before retrying the poll.
+    // Its preceding visit commit must have queued G0 after the confirmation.
+    final rejected = Completer<void>();
+    var rejectedPosts = 0;
+    worker.rejectedMailStatus[hostId] = 503;
+    guest.afterResponse = (request, response) async {
+      if (request.method == 'POST' && request.url.path == '/api/fish/v1/$hostId/mail' && response.statusCode == 503) {
+        rejectedPosts++;
+        if (!rejected.isCompleted) rejected.complete();
+      }
+    };
+    await guest.actions.sendVisit(hostId, gift: VisitGift.tea);
+    await rejected.future.timeout(watchdog);
+    final visit = guestStore.pendingVisits().single;
+    final queued = guestStore.pendingMail();
+    expect(visit.prefix, hasLength(1));
+    expect(visit.realCount, 1);
+    expect(queued, hasLength(2));
+    expect(queued.first.visitKey, isNull);
+    expect(queued.last.visitKey, visit.localKey);
+    expect(rejectedPosts, 1);
+    expect(guestRunner.calls, ['reply:0']);
+    expect(hostRunner.calls, isEmpty);
+    expect(worker.mail[hostId], isEmpty);
+
+    guest.afterResponse = null;
+    worker.rejectedMailStatus.remove(hostId);
+    // sync enters the same ordered queue after the failed POST has settled.
+    await guest.actions.sync();
+    expect(guestStore.pendingMail(), isEmpty);
+    expect(worker.mail[guestId], isEmpty);
+    final recipient = await SocialIdentity.load(host.identity);
+    final deliveredKinds = <String>[];
+    for (final frame in worker.mail[hostId]!) {
+      final mail = await openSocialMail(
+        recipient,
+        base64Url.decode(base64Url.normalize(frame['body']! as String)),
+      );
+      deliveredKinds.add(mail.kind);
+    }
+    final repliesBefore = worker.mailPosts[guestId] ?? 0;
+    await host.actions.sync();
+    expect(host.state.neighbors.single.card.fishId, guestId);
+    expect(host.state.pendingPairs, isEmpty);
+    // Both frames were ACKed. G0 must have been admitted, not discarded while
+    // this phone still had only its pending invitation.
+    expect(worker.mail[hostId], isEmpty);
+    expect(hostStore.visit('received.$guestId.${visit.id}'), isNotNull);
+    expect(deliveredKinds, ['pair_ok', 'visit_open']);
+
+    // Confirmation also returns this phone's card; the second POST is H0.
+    await worker.untilMailPosts(guestId, repliesBefore + 2);
+    await host.actions.sync();
+    for (final (sender, receiver) in [(guest, host), (host, guest), (guest, host)]) {
+      await syncReply(sender, receiver);
+      await sender.actions.sync();
+    }
+    await host.actions.sync();
+    await host.until((state) => state.postcards.isNotEmpty);
+    await host.actions.sync();
+    expect(guest.state.homecoming?.id, visit.id);
+    expect(guest.state.postcards.single.id, visit.id);
+    expect(host.state.postcards.single.id, 'received.$guestId.${visit.id}');
+    expect(guestStore.visit(visit.localKey)!.realCount, 4);
+    expect(hostStore.visit('received.$guestId.${visit.id}')!.realCount, 4);
+    expect(guestStore.pendingVisits(), isEmpty);
+    expect(hostStore.pendingVisits(), isEmpty);
+    expect(guestStore.pendingMail(), isEmpty);
+    expect(hostStore.pendingMail(), isEmpty);
+    expect(guestRunner.calls, ['reply:0', 'reply:2', 'summary']);
+    expect(hostRunner.calls, ['reply:1', 'reply:3', 'summary']);
+    expect(guestRunner.oldRunCalls + hostRunner.oldRunCalls, 0);
+    expect(worker.now, startedAt);
   });
 
   test('a replayed pair from a removed neighbor does not block later mail after an ACK failure', () async {

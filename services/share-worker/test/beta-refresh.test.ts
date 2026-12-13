@@ -56,8 +56,9 @@ it.each([
     .mockImplementationOnce(respond)
     .mockResolvedValueOnce(Response.json({ card: '<p>Retry release</p>', expiresAt: now + 1_200_000 }))
     .mockResolvedValueOnce(Response.json({ card: freshCard, url: freshUrl, expiresAt: now + 1_800_000 }));
+  // A sleeping device's steady clock stands still; its wall clock runs out.
   runInNewContext(PAGE_SCRIPT, { document: { getElementById: (id: string) => elements[id] },
-    fetch, location, Date: { now: () => now } });
+    fetch, location, performance: { now: () => 0 }, Date: { now: () => now } });
 
   submit({ preventDefault() {} });
   await nextTurn();

@@ -393,7 +393,7 @@ void main() {
       fixture.expectRequests(phoneCalls: 1);
       expect(card.greetingLine, '进来坐坐吧。');
       expect(fixture.phoneRequests.single.method, 'POST');
-      expect((jsonDecode(fixture.phoneRequests.single.body) as Map)['max_tokens'], 384);
+      expect((jsonDecode(fixture.phoneRequests.single.body) as Map)['max_tokens'], 3000);
       expect(fixture.usage.receipts.single.source, UsageTokenSource.companion);
       expect(fixture.usage.receipts.single.partial, isFalse);
       expect(fixture.usage.receipts.single.counts, {'inputTokens': 10, 'outputTokens': 11});
