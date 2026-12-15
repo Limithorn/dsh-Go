@@ -198,6 +198,30 @@
 - Xperia：1.9.0（12132142）覆盖安装成功，关于页显示 1.9.0，引擎「本机」在线、历史会话保留；验证中途无线 adb 掉线（端口 37713 拒连）未能复跑对话/通话，需下轮补。
 - 已知非本批问题：Pixel 屏幕边缘的绿色描边是 fork 的 Accessibility「操控手机」光带（`phone/a11y/EdgeBeam.kt`）遗留开启状态，与本包无关。
 
+### 2026-12-15 同步回填（MIC-124：self-dev 线合并上游 25 提交，v1.9.1 / v1.9.2）
+
+**范围**：`upstream/main` `94dec6671` → `99185ce48`（25 提交，448 文件，+26776/−3196），版本 1.9.0 → **1.9.2**（含 release 1.9.1、1.9.2）。仍按 R8 用 merge 吸收，不重放 fork 历史；前后打 `archive/self-dev-{before,after}-sync-20261215` tag。
+
+**实际内容冲突 8 个文件，均为行尾/清单类，无 fork 代码语义冲突**：
+
+| 文件 | 原因 | 落法 |
+|---|---|---|
+| `PrivilegedDisplayCore.kt`、`feel_patterns.dart`、`timeline_sheet.dart`、`liquid.dart`、`connectors_page.dart`、`feel_test.dart`、`liquid_widget_test.dart` | 上游本批这 7 个文件仍是 CRLF，与 R8 已归一的 LF 版本整文件冲突；fork 相对基点无内容改动（`git diff --ignore-cr-at-eol` 为空） | 取上游 `99185ce48` 内容并按 R8 重导 LF |
+| `tooling/companion/memory-model-fixtures.json` | 伙伴小屋一批测试源换哈希 | 取合并后的 `memory-replay-cases.json`，`prepare-memory-fixtures.py` 重签（56 源，sha256 `55aad330…`） |
+
+**自动合并但需人工核对的热点**：`DshFlutterEngine.kt`（fork(voiceprint)/fork(wake) 注册行仍在）、`MainActivity.kt`（fork(call) 各 case 与生命周期挂点全在）、`SpeechPlugin.kt`（fork 标记全在）、`AndroidManifest.xml`、`voice_settings_page.dart`（fork 三套分区 `VoiceprintGateSection`/`VoiceEnhanceSection`/`WakeSection` 与 Edge 朗读入口原样）、`voice_call_page.dart`、`PcmStream.kt`、`CallCapture.kt`、`app.dart`、`root_gate.dart` 均零冲突。**新触点核对结论**：本批上游集中在 feel 触感、宠物贴边/提醒、MCP/连接器设置页、伙伴缓存、性能优化与运行时锁恢复，无新插件/新通道/新 `MainActivity` 分支，不需新增登记行。
+
+**验证**：`flutter analyze` 0 issue；`test/{arch,speech,state,feel,phone,chat,plugins,providers,pets}` 6950 通过、1 跳过、406 失败**全部**是 golden 像素差（`Pixel test failed`，本机字体环境差异，与历次同步一致）；`l10n_merge --check`（93 parts / 10485 keys）、`guide_sync --check`（40 文件）、`make_replay_viewer --check`、`sync-skill --check`、`check_docs_hygiene` 通过；Kotlin 单测 `SoftwareAecTest`/`KaldiFbankTest`/`SpeechGateTest` 通过；`python3 -I runtime/tests/test_patch_dsh.py` 通过。
+
+**构建**：本机 macOS 跑不了 `runtime/build-runtime.sh`（只支持 x86_64 Linux），release 运行时输入取官方 1.9.2 arm64 发布 APK 的 `assets/runtime` 与 4 个 JNI 库（`tooling/check_runtime_bundle.py arm64` 通过：schema 1、runtimeVersion `r16-dsh0.3.0-rc.1-node24.22.3-ubuntu24.04.5-421ad73774cb`）。`tooling/build-apk.sh -f arm64 --release --no-companion` 成功：1.9.2 / build **12152209** / 310.7 MB。
+
+**真机**：Pixel 4（Android 13）`adb install -r` 覆盖 1.9.0，`firstInstallTime=2026-11-15 23:34:22` 未变（数据保留）：
+- 冷启动 → 运行环境更新 191/191 MB（100%，界面写明对话和文件保留）→ 进入历史会话，引擎状态绿色「本机 · workspace」；设置页「本机引擎 · 运行中 · DSH 0.3.0-rc.1」。
+- 会话发「ping-1.9.2-check」走完一轮工具调用（允许本次 `danger-full-access` 后查插件目录）→ 回复「pong，收到。本机插件目录里没有找到 ping 相关插件，版本 1.9.2 有什么需要我查的吗？」，用时 1 分 08 秒 / 2 步。
+- 语音设置：朗读声音「Edge 云端（微软）」，三套 fork 分区齐全（声纹门控默认关、通话增强 -42 dBFS / 麦克风增益 1.0×、唤醒词 肥鱼 / 灵敏），上游「后台保持通话」开关在。
+- 通话：全屏页「在听」00:04 → 收起为底部卡片 → Home 进入系统画中画（bounds `672,1216-1036,1701`，小窗「在听」）→ 回前台点卡片挂断清场；logcat `SoftwareAec` 全程 `callActive=true` 并打出 `call end`，无 `FATAL EXCEPTION` / ANR。
+- Xperia：本次未连接（`adb devices` 仅列出 Pixel 4 USB），跳过安装，待下轮补。
+
 ---
 
 ## 4. MIC-94 验收覆盖对照
