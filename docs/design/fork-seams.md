@@ -222,6 +222,30 @@
 - 通话：全屏页「在听」00:04 → 收起为底部卡片 → Home 进入系统画中画（bounds `672,1216-1036,1701`，小窗「在听」）→ 回前台点卡片挂断清场；logcat `SoftwareAec` 全程 `callActive=true` 并打出 `call end`，无 `FATAL EXCEPTION` / ANR。
 - Xperia：本次未连接（`adb devices` 仅列出 Pixel 4 USB），跳过安装，待下轮补。
 
+### 2026-12-16 同步回填（MIC-124：self-dev 线合并上游 5 提交，v2.0.0 / DSH 0.3.0-rc.2）
+
+**范围**：`upstream/main` `99185ce48` → `ee03be9f5`（5 提交，516 文件，+129663/−3149），版本 1.9.2 → **2.0.0**；引擎 DSH 0.3.0-rc.1 → **0.3.0-rc.2**（运行时 `r17`），含多 Agent 后端切换（Claude Code / Codex / ACP）、全平台灵动岛与会话完成/失败通知。仍按 R8 用 merge 吸收，不重放 fork 历史；前后打 `archive/self-dev-{before,after}-sync-20261216` tag。
+
+**实际内容冲突 2 个文件**：
+
+| 文件 | 上游改了什么 | 落法 |
+|---|---|---|
+| `app/lib/app.dart` | 新增 `state/live_activity_state.dart` import、语言切换刷新通知渠道、语言重算刷新 live activity | import 取并集（fork(wake) 的 `app_navigation.dart` 与上游 `live_activity_state.dart` 并列），其余自动合并 |
+| `app/lib/ui/shell/root_gate.dart` | 上游仍是 CRLF，与 R8 归一的 LF 整文件冲突；内容仅新增「仅远程模式也提前创建通知渠道」3 行 | 取上游 `ee03be9f5` 内容重导 LF，再逐字放回 fork(call) 的 `CallCardLayer` import 包层 |
+
+**自动合并但需人工核对的热点**：`DshFlutterEngine.kt`、`MainActivity.kt`、`SpeechPlugin.kt`、`AndroidManifest.xml`、`voice_settings_page.dart`、`voice_call_page.dart`、`PcmStream.kt`、`CallCapture.kt`、`build.gradle.kts` 均零冲突，fork 块与三套语音分区完整。本批上游新增 Agent 设置入口（设置 › AI › Agent，默认 `DSH`），无新 fork 挂点。
+
+**验证**：`flutter analyze` 0 issue；`test/{arch,speech,state,feel,phone,plugins,providers,pets,agents,notify}` 4607 通过、108 跳过、258 失败**全部**是 golden 像素差（`Pixel test failed`，本机字体环境差异）；`l10n_merge --check`（103 parts / 11038 keys）、`guide_sync --check`（40 文件）、`make_replay_viewer --check`、`sync-skill --check`、`check_docs_hygiene` 通过；Kotlin 单测 `SoftwareAecTest`/`KaldiFbankTest`/`SpeechGateTest` 通过；`runtime/tests/test_patch_dsh.py` 通过。
+
+**构建**：本机 macOS 跑不了 `runtime/build-runtime.sh`（只支持 x86_64 Linux），release 运行时输入取官方 2.0.0 arm64 发布 APK 的 `assets/runtime` 与 4 个 JNI 库（`tooling/check_runtime_bundle.py arm64` 通过：schema 1、`r17-dsh0.3.0-rc.2-node24.22.3-ubuntu24.04.5-3909bb1ea8f6`）。**构建坑**：官方 APK 解出的文件时间戳均为 1981，且本版 `manifest.json` 与上版同为 13004 字节，Gradle 增量资产打包会复用旧 `r16` manifest（与新 rootfs 混装）；清理 `app/build` 并 `touch runtime/out/arm64-v8a` 后重建解决，产物核对 APK 内 manifest 为 `r17` / `rootfsBytes=201216924`。`tooling/build-apk.sh -f arm64 --release --no-companion` 成功：2.0.0 / build **12160918** / 313.0 MB。
+
+**真机**：Pixel 4（Android 13）`adb install -r` 覆盖 1.9.2，`firstInstallTime=2026-11-15 23:34:22` 未变（数据保留）：
+- 冷启动 → 运行环境更新 192/192 MB（17%→100%，界面写明对话和文件保留）→ 进入历史会话，引擎状态绿色「本机 · workspace」；设置页「本机引擎 · 运行中 · DSH 0.3.0-rc.2」，并出现上游新「Agent：DSH」入口。
+- 会话发「ping-rc2-check」→ 回复「pong，rc2 这个也收到了。」（3.5 秒 / 1 步）；此前「ping-2.0.0-check」在旧运行时上也已往返通过。
+- 语音设置：朗读声音「Edge 云端（微软）」，三套 fork 分区齐全（声纹门控默认关、通话增强 -42 dBFS / 麦克风增益 1.0×、唤醒词 肥鱼 / 灵敏），上游「后台保持通话」开关在。
+- 通话：全屏页「在听」00:03 → 收起为底部卡片 → Home 进入系统画中画（小窗「在听」）→ 回前台点卡片挂断清场；logcat `SoftwareAec` 全程 `callActive=true` 并打出 `call end`，无 `FATAL EXCEPTION` / ANR。
+- Xperia：本次每日巡检时未连接（`adb devices` 仅列出 Pixel 4 USB），跳过安装。
+
 ---
 
 ## 4. MIC-94 验收覆盖对照
