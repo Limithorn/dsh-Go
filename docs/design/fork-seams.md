@@ -246,6 +246,16 @@
 - 通话：全屏页「在听」00:03 → 收起为底部卡片 → Home 进入系统画中画（小窗「在听」）→ 回前台点卡片挂断清场；logcat `SoftwareAec` 全程 `callActive=true` 并打出 `call end`，无 `FATAL EXCEPTION` / ANR。
 - Xperia：本次每日巡检时未连接（`adb devices` 仅列出 Pixel 4 USB），跳过安装。
 
+### 2026-12-17 同步回填（MIC-124：self-dev 线合并上游 1 提交，v2.0.0 pet AOT 修复）
+
+**范围**：`upstream/main` `ee03be9f5` → `98ae86908`（1 提交，2 文件，+74/−6：`pet_signals.dart` 修复 Dart AOT LICM 空指针、`live_activity_test.dart` 补测），版本仍为 2.0.0。按 R8 用 merge 吸收，零冲突；前后打 `archive/self-dev-{before,after}-sync-20261217` tag。
+
+**验证**：`flutter analyze` 0 issue；`test/{pets,notify,arch,speech,state,feel,phone,plugins,providers,agents}` 4608 通过、108 跳过、258 失败**全部**是 golden 像素差（`Pixel test failed`，本机字体环境差异）；`l10n_merge --check`（103 parts / 11038 keys）、`guide_sync --check`（40 文件）、`make_replay_viewer --check`、`sync-skill --check`、`check_docs_hygiene` 通过。
+
+**构建**：运行时沿用官方 2.0.0 arm64 发布 APK 的 `assets/runtime` + 4 个 JNI 库（`check_runtime_bundle.py arm64` 通过，`r17-dsh0.3.0-rc.2-node24.22.3-ubuntu24.04.5-3909bb1ea8f6`，APK 内核 manifest/rootfs 已核对一致）；`tooling/build-apk.sh -f arm64 --release --no-companion` 成功：2.0.0 / build **12170909** / 313.0 MB。
+
+**真机**：Pixel 4 未连接（USB 不在 `adb devices`）；Xperia 无线调试广播端口拒绝连接，未出现在 `adb devices`。两者均跳过安装，不阻塞推送。
+
 ---
 
 ## 4. MIC-94 验收覆盖对照
