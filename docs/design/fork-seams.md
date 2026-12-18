@@ -256,6 +256,35 @@
 
 **真机**：Pixel 4 未连接（USB 不在 `adb devices`）；Xperia 无线调试广播端口拒绝连接，未出现在 `adb devices`。两者均跳过安装，不阻塞推送。
 
+### 2026-12-18 同步回填（MIC-124：self-dev 线合并上游 6 提交，v2.1.0 / DSH 0.3.0-rc.2）
+
+**范围**：`upstream/main` `98ae86908` → `9238e7d82`（6 提交，1251 文件，+357479/−9970），版本 2.0.0 → **2.1.0**；含 release 2.1.0、蜂巢多 Agent 协作与 Windows 桌面端、多 Agent 自定义模型渠道/网关、插件原生插槽对齐、新增日语/俄语/西班牙语/韩语四语言与六语 README。按 R8 用 merge 吸收；前后打 `archive/self-dev-{before,after}-sync-20261218` tag。
+
+**实际内容冲突 3 个文件**：
+
+| 文件 | 上游改了什么 | 落法 |
+|---|---|---|
+| `app/lib/ui/shell/root_gate.dart` | 上游仍是 CRLF（新增桌面平台分支、启动就绪选择子与配对请求处理） | 取上游 `9238e7d82` 内容重导 LF，再放回 fork(call) `CallCardLayer` import 包层 |
+| `app/pubspec.yaml` | 新增 Windows 桌面依赖（`window_manager`/`tray_manager`/`screen_retriever`/`ffi`） | 与 fork(wake) 的 `lpinyin` 并列取并集 |
+| `tooling/companion/memory-model-fixtures.json` | 伙伴小屋测试源换哈希 | 取合并后的 `memory-replay-cases.json`，`prepare-memory-fixtures.py` 重签（56 源，sha256 `3c6de335…`） |
+
+**新增语言门禁**：上游新增 ja/ru/es/ko 四语言后，`l10n_merge --check` 报自研分支语音/朗读 138 个字面量键在四语言缺失；在 `companion_{ja,ru,es,ko}.arb`、`speech_{ja,ru,es,ko}.arb` 补入英文兜底文案并重生成 `app_*.arb` 与 `gen/`，独立提交（`ec99623cf`），现为 110 parts / 11523 keys。
+
+**行尾**：上游本批新增的 13 个 `app/windows/` 文件仍为 CRLF，按 R8 单独提交归一为 LF（`a684c7c70`）。
+
+**自动合并但需人工核对的热点**：`DshFlutterEngine.kt`、`MainActivity.kt`、`SpeechPlugin.kt`、`AndroidManifest.xml`、`voice_settings_page.dart`、`voice_call_page.dart`、`PcmStream.kt`、`CallCapture.kt`、`build.gradle.kts` 零冲突，fork 块与三套语音分区完整；`app.dart`、`root_gate.dart` 的 import/包层与既有 fork 挂点均在。
+
+**验证**：`flutter analyze` 0 issue；`test/{arch,speech,state,feel,phone,plugins,providers,pets,agents,notify,l10n}` 4690 通过、116 跳过、258 失败**全部**是 golden 像素差（`Pixel test failed`，本机字体环境差异）；Kotlin 单测 `SoftwareAecTest`/`KaldiFbankTest`/`SpeechGateTest` 通过；`l10n_merge --check`（110 parts / 11523 keys）、`guide_sync --check`（40 文件）、`make_replay_viewer --check`、`sync-skill --check`、`check_docs_hygiene`、`runtime/tests/test_patch_dsh.py` 通过。
+
+**构建**：本机 macOS 跑不了 `runtime/build-runtime.sh`（只支持 x86_64 Linux），运行时输入取官方 2.1.0 arm64 发布 APK 的 `assets/runtime` 与 4 个 JNI 库（`tooling/check_runtime_bundle.py arm64` 通过：schema 1、`r17-dsh0.3.0-rc.2-node24.22.3-ubuntu24.04.5-c398859b1d9a`）；`tooling/build-apk.sh -f arm64 --release --no-companion` 成功：2.1.0 / build **12180913** / 316.2 MB，APK 内 manifest 与 rootfs（201205128 字节）已核对一致。
+
+**真机**：Pixel 4（Android 13）`adb install -r` 覆盖 2.0.0，`firstInstallTime=2026-11-15 23:34:22` 未变（数据保留）：
+- 冷启动 → 运行环境更新 192/192 MB（100%，界面写明对话和文件保留）→ 历史会话在，引擎绿色「本机 · workspace」；设置页「本机引擎 · 运行中 · DSH 0.3.0-rc.2」。
+- 会话发「ping-2.1.0-check」→ 回复「pong，2.1.0 这个也收到了。」（3.9 秒 / 1 步）。
+- 语音设置：朗读声音「Edge 云端（微软）」，三套 fork 分区齐全（声纹门控默认关、通话增强：软件回声消除 / 回声门限 -42 dBFS / 麦克风增益 1.0×、唤醒词 肥鱼 / 灵敏），上游「后台保持通话」开关在。
+- 通话：全屏页「在听」00:03 → 收起为底部卡片 → Home 进入系统画中画（小窗「在听」）→ 回前台挂断清场；logcat `SoftwareAec` 打出 `call end`，无 `FATAL EXCEPTION` / ANR。
+- Xperia：本次未连接（`adb devices` 仅列出 Pixel 4 USB），跳过安装。
+
 ---
 
 ## 4. MIC-94 验收覆盖对照
