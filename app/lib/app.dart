@@ -60,7 +60,7 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
   /// Themes of the palette last built: rebuilt only when the palette or the
   /// language changes.
   AppAccent? _accent;
-  bool? _english;
+  Locale? _locale;
   bool? _glassBlur;
   bool? _instantPages;
   bool? _fluid;
@@ -148,7 +148,7 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
 
   void _themesFor(
     AppAccent accent,
-    bool english,
+    Locale locale,
     bool glassBlur,
     bool instantPages,
     bool fluid,
@@ -158,7 +158,7 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
   }) {
     final changed =
         accent != _accent ||
-        english != _english ||
+        locale != _locale ||
         glassBlur != _glassBlur ||
         instantPages != _instantPages ||
         fluid != _fluid ||
@@ -166,7 +166,7 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
         !mapEquals(loadedFonts, _loadedFonts);
     if (changed) {
       _accent = accent;
-      _english = english;
+      _locale = locale;
       _glassBlur = glassBlur;
       _instantPages = instantPages;
       _fluid = fluid;
@@ -177,12 +177,12 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
       // Plugin views that ask for `accent: "app"` follow the palette.
       DshUiAppAccent.set(accent.seed.toARGB32());
     }
-    // English UI still shows Chinese content: keep its glyphs Chinese.
-    final glyphs = english ? AppLocale.zhCN : null;
+    final glyphs = AppLocale.glyphLocaleFor(locale);
     if (needDark) {
       _dark ??= buildDarkTheme(
         accent: accent,
         glyphLocale: glyphs,
+        locale: locale,
         glassBlur: glassBlur,
         instantPages: instantPages,
         fluid: fluid,
@@ -193,6 +193,7 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
       _light ??= buildLightTheme(
         accent: accent,
         glyphLocale: glyphs,
+        locale: locale,
         glassBlur: glassBlur,
         instantPages: instantPages,
         fluid: fluid,
@@ -287,7 +288,7 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
         themeMode == ThemeMode.dark || (themeMode == ThemeMode.system && platformBrightness == Brightness.dark);
     _themesFor(
       ref.watch(accentProvider),
-      locale.languageCode == 'en',
+      locale,
       performance.blur,
       reduced,
       fluid,
@@ -317,9 +318,9 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
           ? AnimationStyle(duration: AppMotion.standard, curve: AppMotion.std)
           : AnimationStyle(duration: Duration.zero),
       // zh_CN, not bare zh: otherwise CJK falls back to Japanese glyph shapes
-      // on non-Chinese system locales. English keeps Chinese glyphs through
-      // the theme's text locale (_themesFor).
-      locale: locale,
+      // on non-Chinese system locales. Non-Chinese CJK / Latin glyph locales
+      // are pinned in the theme's text styles (_themesFor).
+      locale: AppLocale.delegateLocale(locale),
       supportedLocales: AppLocale.supported,
       localizationsDelegates: const [L10n.delegate, ...GlobalMaterialLocalizations.delegates],
       // A phone on its side: the cutout's inset on both sides (side_insets). Over everything,
