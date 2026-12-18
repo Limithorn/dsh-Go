@@ -1258,7 +1258,7 @@ class L10nEn extends L10n {
   String get activityTraceOutputLimit => 'Output limit reached';
 
   @override
-  String get activityTraceEngineRestarted => 'Interrupted by engine restart';
+  String get activityTraceEngineRestarted => 'Turn interrupted';
 
   @override
   String get activityTraceBlocked => 'Blocked';
@@ -2346,6 +2346,115 @@ class L10nEn extends L10n {
 
   @override
   String get agentLoginFailed => 'Sign-in didn\'t go through';
+
+  @override
+  String get agentBackendChecking => 'Checking…';
+
+  @override
+  String get agentBackendBroken => 'Check failed';
+
+  @override
+  String get agentBackendNeedsComponent => 'CLI found · needs component';
+
+  @override
+  String get agentScanRescan => 'Rescan';
+
+  @override
+  String get agentScanRescanning => 'Scanning…';
+
+  @override
+  String get agentScanCliGroup => 'CLI and path';
+
+  @override
+  String get agentScanExecutablePath => 'Executable path';
+
+  @override
+  String get agentScanSourceOverride => 'Custom path';
+
+  @override
+  String get agentScanSourceEnv => 'Environment';
+
+  @override
+  String get agentScanSourceNative => 'Native install';
+
+  @override
+  String get agentScanOffPathTag => 'Off-PATH';
+
+  @override
+  String get agentScanOffPathHint =>
+      'Found in a standard tool folder outside your terminal PATH. DSH Go can still run it directly.';
+
+  @override
+  String agentScanNeedsComponentHint(String name) {
+    return '$name CLI is installed; install the runtime component to use it in DSH Go.';
+  }
+
+  @override
+  String get agentScanInstallComponent => 'Install component';
+
+  @override
+  String get agentScanBrokenFallback =>
+      'The binary was found, but checking it failed. Retry scanning or set the executable path below.';
+
+  @override
+  String get agentScanCustomPath => 'Custom CLI path';
+
+  @override
+  String get agentScanAutoDetect => 'Auto-detect';
+
+  @override
+  String get agentScanCustomPathHint => 'Enter the full path to the executable. Leave empty to restore auto-detection.';
+
+  @override
+  String get agentScanBrowseFile => 'Browse';
+
+  @override
+  String get agentScanSaveAndCheck => 'Save and check';
+
+  @override
+  String get agentScanResetAuto => 'Reset to auto-detect';
+
+  @override
+  String get agentScanPathSaved => 'CLI path updated';
+
+  @override
+  String get agentScanPathReset => 'Restored auto-detection';
+
+  @override
+  String get agentScanManualConfig => 'Configure engine path';
+
+  @override
+  String get agentScanManualConfigHint => 'Set the executable path on this host for Claude, Codex, and more';
+
+  @override
+  String get agentWslTitle => 'WSL';
+
+  @override
+  String get agentWslScanToggle => 'Scan CLIs in WSL';
+
+  @override
+  String get agentWslNoAutoWake =>
+      'Only running distros are scanned. Sleeping distros show their last snapshot and won\'t be woken automatically.';
+
+  @override
+  String get agentWslRunning => 'Running';
+
+  @override
+  String get agentWslAsleep => 'Asleep · cached';
+
+  @override
+  String get agentWslNoClis => 'No agent CLIs found';
+
+  @override
+  String get agentWslNoDistros => 'No WSL distributions found';
+
+  @override
+  String get agentWslFoundIn => 'Found in WSL';
+
+  @override
+  String agentWslToggleFailed(String detail) {
+    return 'Couldn\'t update WSL scan: $detail';
+  }
 
   @override
   String get channelOfficial => 'Official sign-in';
@@ -7286,7 +7395,7 @@ class L10nEn extends L10n {
   String get chatTurnBlocked => 'This turn was blocked';
 
   @override
-  String get chatTurnEngineRestarted => 'The engine restarted, interrupting this turn';
+  String get chatTurnEngineRestarted => 'This turn was interrupted, or is still running in another engine process';
 
   @override
   String get chatSignInAgain => 'Sign in again';
@@ -11561,6 +11670,9 @@ class L10nEn extends L10n {
   String get desktopSoundsSection => 'Sounds';
 
   @override
+  String get desktopWindowTrayHardwareRender => 'Restore hardware rendering & restart';
+
+  @override
   String get desktopWindowTrayOpen => 'Open';
 
   @override
@@ -11568,6 +11680,9 @@ class L10nEn extends L10n {
 
   @override
   String get desktopWindowTrayQuit => 'Quit';
+
+  @override
+  String get desktopWindowTraySoftwareRender => 'Restart with software rendering';
 
   @override
   String get desktopWindowTrayTip => 'DSH Go';
@@ -15562,6 +15677,64 @@ class L10nEn extends L10n {
 
   @override
   String get hiveMsgSessionReset => 'New session started for this room';
+
+  @override
+  String roomSeatActions(String name) {
+    return 'Manage $name';
+  }
+
+  @override
+  String get roomSeatRebind => 'Rebind to new session';
+
+  @override
+  String get roomSeatRebindAbout => 'Clear the current session link and continue in a fresh one next time';
+
+  @override
+  String get roomSeatRebindAgent => 'Switch to another agent';
+
+  @override
+  String get roomSeatRebindAgentAbout => 'Keep this seat and its history, and hand it to another online agent';
+
+  @override
+  String get roomSeatRemove => 'Remove from room';
+
+  @override
+  String roomSeatRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get roomSeatRemoveBody =>
+      'Any in-progress tasks it holds will return to the board for others. Past room messages and its own chat history are kept.';
+
+  @override
+  String get roomSeatRemoveConfirm => 'Remove';
+
+  @override
+  String get roomDelete => 'Delete room';
+
+  @override
+  String roomDeleteTitle(String title) {
+    return 'Delete “$title”?';
+  }
+
+  @override
+  String get roomDeleteBody =>
+      'This stops active work in this room and deletes its discussion log, task board, and room attachments. Each agent\'s own chat history and workspace files are kept. This cannot be undone.';
+
+  @override
+  String get roomDeleteConfirm => 'Delete room';
+
+  @override
+  String get hivePairSshNode => 'Pair as computer';
+
+  @override
+  String get hivePairSshNodeAbout => 'Pair directly with this host\'s agent service for cross-device sync without SSH';
+
+  @override
+  String hivePairSshNodeDone(String name) {
+    return 'Paired $name';
+  }
 
   @override
   String get hostDetailsConnectionType => 'Connection type';
@@ -25366,6 +25539,18 @@ class L10nEn extends L10n {
   String get remotePrivateKey => 'Private key';
 
   @override
+  String get remotePrivateKeySavedKeep => 'Private key saved (leave empty to keep)';
+
+  @override
+  String get remotePasswordSavedKeep => 'Password saved (leave empty to keep)';
+
+  @override
+  String get remotePassphraseSavedKeep => 'Passphrase saved (leave empty to keep)';
+
+  @override
+  String get remoteAttachTokenSavedKeep => 'Launch token saved (leave empty to keep)';
+
+  @override
   String get remoteShow => 'Show';
 
   @override
@@ -30031,7 +30216,7 @@ class L10nEn extends L10n {
   String get stateAlertTurnBlocked => 'This turn was blocked';
 
   @override
-  String get stateAlertEngineRestarted => 'Interrupted · Engine restarted';
+  String get stateAlertEngineRestarted => 'Interrupted · Turn did not finish';
 
   @override
   String get stateAlertMissingKey => 'Error · No API key set';

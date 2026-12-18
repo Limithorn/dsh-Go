@@ -1266,7 +1266,7 @@ class L10nRu extends L10n {
   String get activityTraceOutputLimit => 'Достигнут лимит вывода';
 
   @override
-  String get activityTraceEngineRestarted => 'Прервано перезапуском движка';
+  String get activityTraceEngineRestarted => 'Ход прерван';
 
   @override
   String get activityTraceBlocked => 'Заблокировано';
@@ -2431,6 +2431,117 @@ class L10nRu extends L10n {
 
   @override
   String get agentLoginFailed => 'Не удалось выполнить вход';
+
+  @override
+  String get agentBackendChecking => 'Проверка…';
+
+  @override
+  String get agentBackendBroken => 'Ошибка проверки';
+
+  @override
+  String get agentBackendNeedsComponent => 'CLI найден · нужен компонент';
+
+  @override
+  String get agentScanRescan => 'Пересканировать';
+
+  @override
+  String get agentScanRescanning => 'Сканирование…';
+
+  @override
+  String get agentScanCliGroup => 'CLI и путь';
+
+  @override
+  String get agentScanExecutablePath => 'Путь к файлу';
+
+  @override
+  String get agentScanSourceOverride => 'Свой путь';
+
+  @override
+  String get agentScanSourceEnv => 'Переменная среды';
+
+  @override
+  String get agentScanSourceNative => 'Официальная установка';
+
+  @override
+  String get agentScanOffPathTag => 'Вне PATH';
+
+  @override
+  String get agentScanOffPathHint =>
+      'CLI найден в стандартной папке инструментов вне PATH терминала. DSH Go всё равно может запускать его напрямую.';
+
+  @override
+  String agentScanNeedsComponentHint(String name) {
+    return '$name CLI найден; установите компонент запуска, чтобы работать с ним в DSH Go.';
+  }
+
+  @override
+  String get agentScanInstallComponent => 'Установить компонент';
+
+  @override
+  String get agentScanBrokenFallback =>
+      'Файл найден, но проверка завершилась ошибкой. Повторите сканирование или укажите путь ниже.';
+
+  @override
+  String get agentScanCustomPath => 'Свой путь к CLI';
+
+  @override
+  String get agentScanAutoDetect => 'Автоопределение';
+
+  @override
+  String get agentScanCustomPathHint =>
+      'Укажите полный путь к исполняемому файлу. Оставьте пустым для автоопределения.';
+
+  @override
+  String get agentScanBrowseFile => 'Выбрать файл';
+
+  @override
+  String get agentScanSaveAndCheck => 'Сохранить и проверить';
+
+  @override
+  String get agentScanResetAuto => 'Вернуть автоопределение';
+
+  @override
+  String get agentScanPathSaved => 'Путь к CLI обновлён';
+
+  @override
+  String get agentScanPathReset => 'Возвращено автоопределение';
+
+  @override
+  String get agentScanManualConfig => 'Указать путь к движку вручную';
+
+  @override
+  String get agentScanManualConfigHint =>
+      'Укажите путь к исполняемому файлу Claude, Codex и других агентов на этом хосте';
+
+  @override
+  String get agentWslTitle => 'WSL';
+
+  @override
+  String get agentWslScanToggle => 'Сканировать CLI в WSL';
+
+  @override
+  String get agentWslNoAutoWake =>
+      'Сканируются только запущенные дистрибутивы. Спящие показывают прошлый снимок и не запускаются автоматически.';
+
+  @override
+  String get agentWslRunning => 'Запущен';
+
+  @override
+  String get agentWslAsleep => 'Спит · снимок';
+
+  @override
+  String get agentWslNoClis => 'Agent CLI не найдены';
+
+  @override
+  String get agentWslNoDistros => 'Дистрибутивы WSL не найдены';
+
+  @override
+  String get agentWslFoundIn => 'Найдено в WSL';
+
+  @override
+  String agentWslToggleFailed(String detail) {
+    return 'Не удалось изменить: $detail';
+  }
 
   @override
   String get channelOfficial => 'Официальный вход';
@@ -7661,7 +7772,7 @@ class L10nRu extends L10n {
   String get chatTurnBlocked => 'Этот ход был заблокирован';
 
   @override
-  String get chatTurnEngineRestarted => 'Движок перезапустился, ход прерван';
+  String get chatTurnEngineRestarted => 'Ход прерван или всё ещё выполняется в другом процессе движка';
 
   @override
   String get chatSignInAgain => 'Войти снова';
@@ -12052,6 +12163,9 @@ class L10nRu extends L10n {
   String get desktopSoundsSection => 'Звуки';
 
   @override
+  String get desktopWindowTrayHardwareRender => 'Вернуть аппаратный рендеринг и перезапустить';
+
+  @override
   String get desktopWindowTrayOpen => 'Открыть';
 
   @override
@@ -12059,6 +12173,9 @@ class L10nRu extends L10n {
 
   @override
   String get desktopWindowTrayQuit => 'Выйти';
+
+  @override
+  String get desktopWindowTraySoftwareRender => 'Перезапустить с программным рендерингом';
 
   @override
   String get desktopWindowTrayTip => 'DSH Go';
@@ -16251,6 +16368,65 @@ class L10nRu extends L10n {
 
   @override
   String get hiveMsgSessionReset => 'Для этой комнаты начата новая сессия';
+
+  @override
+  String roomSeatActions(String name) {
+    return 'Управление: $name';
+  }
+
+  @override
+  String get roomSeatRebind => 'Привязать к новой сессии';
+
+  @override
+  String get roomSeatRebindAbout => 'Сбрасывает старую привязку сессии и продолжает в новой при следующем обращении';
+
+  @override
+  String get roomSeatRebindAgent => 'Заменить другим агентом';
+
+  @override
+  String get roomSeatRebindAgentAbout => 'Сохраняет место и историю комнаты, передавая его другому онлайн-агенту';
+
+  @override
+  String get roomSeatRemove => 'Убрать из комнаты';
+
+  @override
+  String roomSeatRemoveTitle(String name) {
+    return 'Убрать $name?';
+  }
+
+  @override
+  String get roomSeatRemoveBody =>
+      'Его текущие задачи вернутся на доску для других участников. Прежние сообщения в комнате и его собственный чат сохранятся.';
+
+  @override
+  String get roomSeatRemoveConfirm => 'Убрать';
+
+  @override
+  String get roomDelete => 'Удалить комнату';
+
+  @override
+  String roomDeleteTitle(String title) {
+    return 'Удалить «$title»?';
+  }
+
+  @override
+  String get roomDeleteBody =>
+      'Текущая работа в комнате остановится, а её история обсуждения, доска задач и вложения будут удалены. Собственные чаты агентов и файлы в рабочей папке сохранятся. Это действие нельзя отменить.';
+
+  @override
+  String get roomDeleteConfirm => 'Удалить комнату';
+
+  @override
+  String get hivePairSshNode => 'Связать как компьютер';
+
+  @override
+  String get hivePairSshNodeAbout =>
+      'Прямое сопряжение со службой агентов этого хоста для межустройственного обмена без SSH';
+
+  @override
+  String hivePairSshNodeDone(String name) {
+    return 'Связано: $name';
+  }
 
   @override
   String get hostDetailsConnectionType => 'Тип подключения';
@@ -26461,6 +26637,18 @@ class L10nRu extends L10n {
   String get remotePrivateKey => 'Приватный ключ';
 
   @override
+  String get remotePrivateKeySavedKeep => 'Закрытый ключ сохранён (оставьте пустым, чтобы сохранить)';
+
+  @override
+  String get remotePasswordSavedKeep => 'Пароль сохранён (оставьте пустым, чтобы сохранить)';
+
+  @override
+  String get remotePassphraseSavedKeep => 'Парольная фраза сохранена (оставьте пустой, чтобы сохранить)';
+
+  @override
+  String get remoteAttachTokenSavedKeep => 'Токен входа сохранён (оставьте пустым, чтобы сохранить)';
+
+  @override
   String get remoteShow => 'Показать';
 
   @override
@@ -31305,7 +31493,7 @@ class L10nRu extends L10n {
   String get stateAlertTurnBlocked => 'Этот ход был заблокирован';
 
   @override
-  String get stateAlertEngineRestarted => 'Прервано · Движок перезапустился';
+  String get stateAlertEngineRestarted => 'Прервано · Ход не завершился';
 
   @override
   String get stateAlertMissingKey => 'Ошибка · Не задан API-ключ';

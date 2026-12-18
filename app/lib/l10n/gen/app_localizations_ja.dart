@@ -1252,7 +1252,7 @@ class L10nJa extends L10n {
   String get activityTraceOutputLimit => '出力上限に到達';
 
   @override
-  String get activityTraceEngineRestarted => 'エンジン再起動により中断';
+  String get activityTraceEngineRestarted => 'このターンは中断されました';
 
   @override
   String get activityTraceBlocked => 'ブロック済み';
@@ -2264,6 +2264,112 @@ class L10nJa extends L10n {
 
   @override
   String get agentLoginFailed => 'ログインできませんでした';
+
+  @override
+  String get agentBackendChecking => '確認中…';
+
+  @override
+  String get agentBackendBroken => '検出エラー';
+
+  @override
+  String get agentBackendNeedsComponent => 'CLI 検出済 · コンポーネント未導入';
+
+  @override
+  String get agentScanRescan => '再スキャン';
+
+  @override
+  String get agentScanRescanning => 'スキャン中…';
+
+  @override
+  String get agentScanCliGroup => 'CLI とパス';
+
+  @override
+  String get agentScanExecutablePath => '実行パス';
+
+  @override
+  String get agentScanSourceOverride => 'カスタムパス';
+
+  @override
+  String get agentScanSourceEnv => '環境変数';
+
+  @override
+  String get agentScanSourceNative => '公式インストール';
+
+  @override
+  String get agentScanOffPathTag => 'PATH 外';
+
+  @override
+  String get agentScanOffPathHint => '通常のツールフォルダから見つかりましたが、端末の PATH には入っていません。DSH Go からは直接実行できます。';
+
+  @override
+  String agentScanNeedsComponentHint(String name) {
+    return '$name CLI は検出されました。ランタイムコンポーネントを入れると DSH Go で使えます。';
+  }
+
+  @override
+  String get agentScanInstallComponent => 'コンポーネントをインストール';
+
+  @override
+  String get agentScanBrokenFallback => '実行ファイルは見つかりましたが確認に失敗しました。再スキャンするか、下でパスを指定してください。';
+
+  @override
+  String get agentScanCustomPath => 'カスタム CLI パス';
+
+  @override
+  String get agentScanAutoDetect => '自動検出';
+
+  @override
+  String get agentScanCustomPathHint => '実行ファイルのフルパスを入力してください。空にすると自動検出に戻ります。';
+
+  @override
+  String get agentScanBrowseFile => 'ファイルを選択';
+
+  @override
+  String get agentScanSaveAndCheck => '保存して確認';
+
+  @override
+  String get agentScanResetAuto => '自動検出に戻す';
+
+  @override
+  String get agentScanPathSaved => 'CLI パスを更新しました';
+
+  @override
+  String get agentScanPathReset => '自動検出に戻しました';
+
+  @override
+  String get agentScanManualConfig => 'エンジンパスを手動設定';
+
+  @override
+  String get agentScanManualConfigHint => 'このホスト上の Claude や Codex などの実行ファイルパスを指定';
+
+  @override
+  String get agentWslTitle => 'WSL 環境';
+
+  @override
+  String get agentWslScanToggle => 'WSL 内の CLI をスキャン';
+
+  @override
+  String get agentWslNoAutoWake => '実行中のディストリビューションのみスキャンします。休止中のものは前回のスナップショットを表示し、自動で起動しません。';
+
+  @override
+  String get agentWslRunning => '実行中';
+
+  @override
+  String get agentWslAsleep => '休止中 · キャッシュ';
+
+  @override
+  String get agentWslNoClis => 'Agent CLI は見つかりませんでした';
+
+  @override
+  String get agentWslNoDistros => 'スキャン可能な WSL ディストリビューションがありません';
+
+  @override
+  String get agentWslFoundIn => 'WSL で検出';
+
+  @override
+  String agentWslToggleFailed(String detail) {
+    return '切り替えに失敗しました：$detail';
+  }
 
   @override
   String get channelOfficial => '公式ログイン';
@@ -6954,7 +7060,7 @@ class L10nJa extends L10n {
   String get chatTurnBlocked => 'このターンはブロックされました';
 
   @override
-  String get chatTurnEngineRestarted => 'エンジン再起動のため、このターンは中断されました';
+  String get chatTurnEngineRestarted => 'このターンは中断されたか、別のエンジンプロセスで実行中です';
 
   @override
   String get chatSignInAgain => '再ログイン';
@@ -11037,6 +11143,9 @@ class L10nJa extends L10n {
   String get desktopSoundsSection => 'サウンド';
 
   @override
+  String get desktopWindowTrayHardwareRender => 'ハードウェア描画に戻して再起動';
+
+  @override
   String get desktopWindowTrayOpen => '開く';
 
   @override
@@ -11044,6 +11153,9 @@ class L10nJa extends L10n {
 
   @override
   String get desktopWindowTrayQuit => '終了';
+
+  @override
+  String get desktopWindowTraySoftwareRender => 'ソフトウェア描画で再起動';
 
   @override
   String get desktopWindowTrayTip => 'DSH Go';
@@ -14896,6 +15008,63 @@ class L10nJa extends L10n {
 
   @override
   String get hiveMsgSessionReset => '元のセッションを復元できなかったため、新しいセッションで続行します';
+
+  @override
+  String roomSeatActions(String name) {
+    return '$name を管理';
+  }
+
+  @override
+  String get roomSeatRebind => '新しいセッションに再接続';
+
+  @override
+  String get roomSeatRebindAbout => '古いセッションの紐付けを解除し、次回の発言時に新しいセッションで続行します';
+
+  @override
+  String get roomSeatRebindAgent => '別のエージェントに変更';
+
+  @override
+  String get roomSeatRebindAgentAbout => '席と履歴を保ったまま、別のオンラインのエージェントに引き継ぎます';
+
+  @override
+  String get roomSeatRemove => 'ルームから外す';
+
+  @override
+  String roomSeatRemoveTitle(String name) {
+    return '$name を外しますか？';
+  }
+
+  @override
+  String get roomSeatRemoveBody => '担当中のタスクはボードに戻され、他のメンバーが引き継げます。これまでのルーム発言と個別の会話履歴は残ります。';
+
+  @override
+  String get roomSeatRemoveConfirm => '外す';
+
+  @override
+  String get roomDelete => 'ルームを削除';
+
+  @override
+  String roomDeleteTitle(String title) {
+    return 'ルーム「$title」を削除しますか？';
+  }
+
+  @override
+  String get roomDeleteBody =>
+      '進行中の作業を停止し、このルームの会話ログ・タスクボード・添付ファイルを削除します。各エージェントの個別チャット履歴やワークスペースのファイルは残ります。この操作は取り消せません。';
+
+  @override
+  String get roomDeleteConfirm => 'ルームを削除';
+
+  @override
+  String get hivePairSshNode => 'パソコンとしてペアリング';
+
+  @override
+  String get hivePairSshNodeAbout => 'このホストの Agent サービスと直接ペアリングし、SSH なしでもデバイス間連携できるようにします';
+
+  @override
+  String hivePairSshNodeDone(String name) {
+    return '$name をペアリングしました';
+  }
 
   @override
   String get hostDetailsConnectionType => '接続方式';
@@ -24309,6 +24478,18 @@ class L10nJa extends L10n {
   String get remotePrivateKey => '秘密鍵';
 
   @override
+  String get remotePrivateKeySavedKeep => '秘密鍵を保存済み（空欄で維持）';
+
+  @override
+  String get remotePasswordSavedKeep => 'パスワードを保存済み（空欄で維持）';
+
+  @override
+  String get remotePassphraseSavedKeep => 'パスフレーズを保存済み（空欄で維持）';
+
+  @override
+  String get remoteAttachTokenSavedKeep => 'ログイントークンを保存済み（空欄で維持）';
+
+  @override
   String get remoteShow => '表示';
 
   @override
@@ -28712,7 +28893,7 @@ class L10nJa extends L10n {
   String get stateAlertTurnBlocked => 'このターンはブロックされました';
 
   @override
-  String get stateAlertEngineRestarted => '中断 · エンジンが再起動しました';
+  String get stateAlertEngineRestarted => '中断 · このターンは正常に終了しませんでした';
 
   @override
   String get stateAlertMissingKey => 'エラー · APIキーが未設定です';

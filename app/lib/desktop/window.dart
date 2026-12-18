@@ -30,6 +30,13 @@ class DesktopWindow with WindowListener, TrayListener implements WindowControls 
 
   static final instance = DesktopWindow._();
 
+  @visibleForTesting
+  static bool reachable(Rect rect, Rect area) {
+    final overlap = area.intersect(rect);
+    final title = area.intersect(Rect.fromLTWH(rect.left, rect.top, rect.width, 40));
+    return overlap.width >= 120 && overlap.height >= 60 && title.height >= 24;
+  }
+
   static const minimumSize = Size(880, 600);
   static const _defaultSize = Size(1180, 760);
   static const _trayIcon = 'desktop/app_icon.ico';
@@ -53,12 +60,18 @@ class DesktopWindow with WindowListener, TrayListener implements WindowControls 
   bool _pairPending = false;
   bool _trayReady = false;
   bool _nativeWindowsTray = false;
+  bool _softwareRender = false;
+  bool _switchingRenderMode = false;
+  Locale? _trayLocale;
   bool _quitting = false;
   Timer? _saveBounds;
   SharedPreferences? _prefs;
 
   @visibleForTesting
   bool get isTrayReady => _trayReady;
+
+  @visibleForTesting
+  bool get isSoftwareRender => _softwareRender;
 
   @visibleForTesting
   void Function(int code) debugExit = exit;
@@ -192,20 +205,52 @@ class DesktopWindow with WindowListener, TrayListener implements WindowControls 
     final displays = await screenRetriever.getAllDisplays();
     final visible = displays.any((d) {
       final area = (d.visiblePosition ?? Offset.zero) & (d.visibleSize ?? d.size);
-      final overlap = area.intersect(rect);
-      return overlap.width >= 120 && overlap.height >= 60;
+      return reachable(rect, area);
     });
     return visible ? rect : null;
   }
 
   bool get _useNativeWindowsTray => debugUseNativeWindowsTray ?? Platform.isWindows;
 
-  static List<Map<String, Object?>> _nativeMenuItems(L10n l10n) => [
+  List<Map<String, Object?>> _nativeMenuItems(L10n l10n) => [
     {'key': 'open', 'label': l10n.desktopWindowTrayOpen},
     {'key': 'pair', 'label': l10n.desktopWindowTrayPair},
     {'separator': true},
+    {
+      'key': 'toggle_render_mode',
+      'label': _softwareRender ? l10n.desktopWindowTrayHardwareRender : l10n.desktopWindowTraySoftwareRender,
+    },
+    {'separator': true},
     {'key': 'quit', 'label': l10n.desktopWindowTrayQuit},
   ];
+
+  Future<void> _syncRenderMode() async {
+    try {
+      final raw = await _windowsChannel.invokeMethod<Object?>('getRenderMode');
+      if (raw is Map) {
+        _softwareRender = raw['effective'] == 'software';
+      }
+    } on Object {
+      // Older runners or tests without getRenderMode keep the default hardware label.
+    }
+  }
+
+  Future<void> _toggleRenderModeAndRestart() async {
+    if (_quitting || _switchingRenderMode || !_nativeWindowsTray) return;
+    _switchingRenderMode = true;
+    final nextMode = _softwareRender ? 'auto' : 'software';
+    try {
+      final ok = await _windowsChannel.invokeMethod<bool>('setRenderMode', {'mode': nextMode, 'restart': true});
+      if (ok == true) {
+        _softwareRender = nextMode == 'software';
+        await quit();
+      }
+    } on Object catch (e, s) {
+      debugPrint('Render mode switch failed: $e\n$s');
+    } finally {
+      _switchingRenderMode = false;
+    }
+  }
 
   static String _windowsTrayIconPath() {
     final exeDir = File(Platform.resolvedExecutable).parent.path;
@@ -215,6 +260,7 @@ class DesktopWindow with WindowListener, TrayListener implements WindowControls 
   Future<void> _initTray() async {
     if (_useNativeWindowsTray) {
       try {
+        await _syncRenderMode();
         _windowsChannel.setMethodCallHandler(_onWindowsCall);
         final ok = await _windowsChannel.invokeMethod<bool>('trayInit', {
           'iconPath': _windowsTrayIconPath(),
@@ -228,8 +274,7 @@ class DesktopWindow with WindowListener, TrayListener implements WindowControls 
         }
         _windowsChannel.setMethodCallHandler(null);
       } on Object catch (e, s) {
-        _windowsChannel.setMethodCallHandler(null);
-        // No tray (the shell lacks one): closing then quits, as it has nowhere to hide to.
+        // Explorer can accept a later NIM_ADD even when trayInit failed.
         debugPrint('Tray unavailable: $e\n$s');
       }
       return;
@@ -249,7 +294,7 @@ class DesktopWindow with WindowListener, TrayListener implements WindowControls 
   }
 
   Future<void> _destroyTray() async {
-    if (!_trayReady) return;
+    if (!_trayReady && !_nativeWindowsTray) return;
     _trayReady = false;
     try {
       if (_nativeWindowsTray) {
@@ -278,6 +323,7 @@ class DesktopWindow with WindowListener, TrayListener implements WindowControls 
   );
 
   Future<void> refreshTrayMenu({Locale? locale}) async {
+    _trayLocale = locale;
     if (!_trayReady) return;
     final l10n = locale == null ? appL10n : AppLocale.lookup(locale);
     try {
@@ -304,12 +350,20 @@ class DesktopWindow with WindowListener, TrayListener implements WindowControls 
 
   void _handleTrayAction(String key) {
     switch (key) {
+      case 'restored':
+        _nativeWindowsTray = true;
+        _trayReady = true;
+        unawaited(refreshTrayMenu(locale: _trayLocale));
+      case 'unavailable':
+        _trayReady = false;
       case 'open':
         unawaited(bringForward());
       case 'pair':
         _pairPending = !_pairRequests.hasListener;
         unawaited(bringForward());
         _pairRequests.add(null);
+      case 'toggle_render_mode':
+        unawaited(_toggleRenderModeAndRestart());
       case 'quit':
         unawaited(quit());
     }
@@ -326,6 +380,9 @@ class DesktopWindow with WindowListener, TrayListener implements WindowControls 
     _pairPending = false;
     _trayReady = false;
     _nativeWindowsTray = false;
+    _softwareRender = false;
+    _switchingRenderMode = false;
+    _trayLocale = null;
     _quitting = false;
     closeToTray.value = true;
     isMaximized.value = false;

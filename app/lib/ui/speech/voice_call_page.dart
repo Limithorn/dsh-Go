@@ -254,6 +254,7 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
     _call.heard,
     _call.caption,
     _call.error,
+    _call.errorListening,
     _call.turns.isEmpty,
     _call.ended == CallEnd.noRecognizer && ref.read(accountProvider).signedIn,
     switch (widget.conversation) {
@@ -1004,7 +1005,7 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
                                       const SizedBox(height: 12),
                                     if (failing != null)
                                       Text(
-                                        speechErrorText(l10n, failing, listening: true),
+                                        speechErrorText(l10n, failing, listening: _call.errorListening),
                                         key: const ValueKey('call-error'),
                                         textAlign: TextAlign.center,
                                         style: theme.textTheme.bodyMedium?.copyWith(color: ink.warn),
