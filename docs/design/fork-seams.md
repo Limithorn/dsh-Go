@@ -285,6 +285,18 @@
 - 通话：全屏页「在听」00:03 → 收起为底部卡片 → Home 进入系统画中画（小窗「在听」）→ 回前台挂断清场；logcat `SoftwareAec` 打出 `call end`，无 `FATAL EXCEPTION` / ANR。
 - Xperia：本次未连接（`adb devices` 仅列出 Pixel 4 USB），跳过安装。
 
+### 2026-12-18 补同步回填（MIC-124：同日上游再增 9 提交，v2.1.0）
+
+**范围**：`upstream/main` `9238e7d82` → `82dd2e670`（9 提交，255 文件，+30103/−3214），版本仍为 2.1.0；含蜂巢席位移除/重绑与删除会话自愈、Android 运行时零退出恢复、SSH agent-host 跨设备节点、托管 dsh web 生命周期与外部会话同步、iOS/鸿蒙语音与 Intl.Segmenter 修复、Windows 桌面加固等。按 R8 用 merge 吸收；前后打 `archive/self-dev-{before,after}-sync-20261218b` tag。
+
+**实际内容冲突 4 个文件，均为行尾冲突且 fork 无内容改动**：`PrivilegedDisplayCore.kt`（上游仍 CRLF）与上一批已归一 LF 的 `app/windows/runner/{CMakeLists.txt,flutter_window.cpp,main.cpp}`（上游本批改动仍 CRLF）；均取上游内容重导 LF，零语义冲突。`voice_call_page.dart`、`voice_call.dart`、`DshFlutterEngine.kt`、`MainActivity.kt`、`SpeechPlugin.kt`、`voice_settings_page.dart` 自动合并，fork 块与三套语音分区完整。
+
+**验证**：`flutter analyze` 0 issue；`test/{arch,speech,state,feel,phone,plugins,providers,pets,agents,notify,l10n}` 4701 通过、116 跳过、258 失败**全部**是 golden 像素差（`Pixel test failed`，本机字体环境差异）；Kotlin 单测 `SoftwareAecTest`/`KaldiFbankTest`/`SpeechGateTest` 通过；`l10n_merge --check`（110 parts / 11579 keys）、`guide_sync --check`（40 文件）、`make_replay_viewer --check`、`sync-skill --check`、`check_docs_hygiene` 通过。
+
+**构建**：运行时沿用官方 2.1.0 arm64 发布 APK 的 `assets/runtime` + 4 个 JNI 库（`check_runtime_bundle.py arm64` 通过，`r17-dsh0.3.0-rc.2-node24.22.3-ubuntu24.04.5-c398859b1d9a`）；`tooling/build-apk.sh -f arm64 --release --no-companion` 成功：2.1.0 / build **12182049** / 316.3 MB，APK 内 manifest 与 rootfs（201205128 字节）已核对一致。
+
+**真机**：Pixel 4（Android 13）`adb install -r` 覆盖 2.1.0（build 12180913），`firstInstallTime` 未变（数据保留）：冷启动进入历史会话，引擎绿色「本机 · workspace」；设置页「本机引擎 · 运行中 · DSH 0.3.0-rc.2」；发「ping-latest-check」回复「pong，latest 这个收到了。」（4.6 秒 / 1 步）；Edge 云端朗读与三套 fork 语音分区在；通话全屏「在听」→ 收起卡片 → Home 系统画中画 → 挂断清场，logcat 有 `call end`，无 `FATAL EXCEPTION` / ANR。Xperia 在同步构建期间无线调试连接掉线（mDNS 旧广播、IP 不可达），本次未能安装，待重连补装。
+
 ---
 
 ## 4. MIC-94 验收覆盖对照

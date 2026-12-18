@@ -1252,7 +1252,7 @@ class L10nZh extends L10n {
   String get activityTraceOutputLimit => '输出达到上限';
 
   @override
-  String get activityTraceEngineRestarted => '引擎重启，已中断';
+  String get activityTraceEngineRestarted => '本轮已中断';
 
   @override
   String get activityTraceBlocked => '已被拦截';
@@ -2264,6 +2264,112 @@ class L10nZh extends L10n {
 
   @override
   String get agentLoginFailed => '这次没能登录';
+
+  @override
+  String get agentBackendChecking => '正在检测…';
+
+  @override
+  String get agentBackendBroken => '检测异常';
+
+  @override
+  String get agentBackendNeedsComponent => '已找到 CLI · 需装组件';
+
+  @override
+  String get agentScanRescan => '重新扫描';
+
+  @override
+  String get agentScanRescanning => '正在扫描…';
+
+  @override
+  String get agentScanCliGroup => 'CLI 与路径';
+
+  @override
+  String get agentScanExecutablePath => '程序路径';
+
+  @override
+  String get agentScanSourceOverride => '自定义路径';
+
+  @override
+  String get agentScanSourceEnv => '环境变量';
+
+  @override
+  String get agentScanSourceNative => '官方安装';
+
+  @override
+  String get agentScanOffPathTag => '不在 PATH 中';
+
+  @override
+  String get agentScanOffPathHint => '这个 CLI 在本机常见工具目录中找到，但不在当前终端的 PATH 中。DSH Go 可以直接调用它。';
+
+  @override
+  String agentScanNeedsComponentHint(String name) {
+    return '已检测到本机 $name CLI，补装运行组件后即可在 DSH Go 中使用。';
+  }
+
+  @override
+  String get agentScanInstallComponent => '安装运行组件';
+
+  @override
+  String get agentScanBrokenFallback => '找到了程序，但检查版本或启动时出错。可以重试扫描，或在下方指定正确的可执行路径。';
+
+  @override
+  String get agentScanCustomPath => '自定义 CLI 路径';
+
+  @override
+  String get agentScanAutoDetect => '自动检测';
+
+  @override
+  String get agentScanCustomPathHint => '填入可执行文件的完整路径，留空将恢复自动检测。';
+
+  @override
+  String get agentScanBrowseFile => '选择文件';
+
+  @override
+  String get agentScanSaveAndCheck => '保存并检测';
+
+  @override
+  String get agentScanResetAuto => '恢复自动检测';
+
+  @override
+  String get agentScanPathSaved => '已更新 CLI 路径';
+
+  @override
+  String get agentScanPathReset => '已恢复自动检测';
+
+  @override
+  String get agentScanManualConfig => '手动配置引擎路径';
+
+  @override
+  String get agentScanManualConfigHint => '为 Claude、Codex 等指定主机上的可执行文件路径';
+
+  @override
+  String get agentWslTitle => 'WSL 环境';
+
+  @override
+  String get agentWslScanToggle => '扫描 WSL 中的 CLI';
+
+  @override
+  String get agentWslNoAutoWake => '仅扫描正在运行的发行版；休眠中的发行版显示上次快照，不会自动唤醒。';
+
+  @override
+  String get agentWslRunning => '运行中';
+
+  @override
+  String get agentWslAsleep => '休眠中 · 快照';
+
+  @override
+  String get agentWslNoClis => '未发现 Agent CLI';
+
+  @override
+  String get agentWslNoDistros => '未检测到可扫描的 WSL 发行版';
+
+  @override
+  String get agentWslFoundIn => 'WSL 中已安装';
+
+  @override
+  String agentWslToggleFailed(String detail) {
+    return '切换失败：$detail';
+  }
 
   @override
   String get channelOfficial => '官方登录';
@@ -6944,7 +7050,7 @@ class L10nZh extends L10n {
   String get chatTurnBlocked => '本轮已被拦截';
 
   @override
-  String get chatTurnEngineRestarted => '引擎重启过，本轮已中断';
+  String get chatTurnEngineRestarted => '本轮已中断，或仍在其他引擎进程中运行';
 
   @override
   String get chatSignInAgain => '重新登录';
@@ -11015,6 +11121,9 @@ class L10nZh extends L10n {
   String get desktopSoundsSection => '声音';
 
   @override
+  String get desktopWindowTrayHardwareRender => '恢复硬件渲染并重启';
+
+  @override
   String get desktopWindowTrayOpen => '打开';
 
   @override
@@ -11022,6 +11131,9 @@ class L10nZh extends L10n {
 
   @override
   String get desktopWindowTrayQuit => '退出';
+
+  @override
+  String get desktopWindowTraySoftwareRender => '使用软件渲染重启';
 
   @override
   String get desktopWindowTrayTip => 'DSH Go';
@@ -14863,6 +14975,62 @@ class L10nZh extends L10n {
 
   @override
   String get hiveMsgSessionReset => '原会话未恢复，已在新会话继续';
+
+  @override
+  String roomSeatActions(String name) {
+    return '管理成员 $name';
+  }
+
+  @override
+  String get roomSeatRebind => '重绑新会话';
+
+  @override
+  String get roomSeatRebindAbout => '清除旧会话绑定，下次发言时开新会话接着做';
+
+  @override
+  String get roomSeatRebindAgent => '更换为其他 Agent';
+
+  @override
+  String get roomSeatRebindAgentAbout => '保留席位与历史记录，换另一个在线 Agent 接手';
+
+  @override
+  String get roomSeatRemove => '移出群聊';
+
+  @override
+  String roomSeatRemoveTitle(String name) {
+    return '移出 $name？';
+  }
+
+  @override
+  String get roomSeatRemoveBody => '它正在处理的任务会放回看板给其他成员；之前的群内发言记录与它的独立对话都会保留。';
+
+  @override
+  String get roomSeatRemoveConfirm => '移出';
+
+  @override
+  String get roomDelete => '删除群';
+
+  @override
+  String roomDeleteTitle(String title) {
+    return '删除群「$title」？';
+  }
+
+  @override
+  String get roomDeleteBody => '会停止群内正在进行的工作，并删除这个群的讨论记录、任务看板和群内附件；各 Agent 各自的独立对话与工作区文件都会保留。删除后无法恢复。';
+
+  @override
+  String get roomDeleteConfirm => '删除群';
+
+  @override
+  String get hivePairSshNode => '配对为电脑节点';
+
+  @override
+  String get hivePairSshNodeAbout => '直接配对该主机上的 Agent 服务，无须经过 SSH 也能跨设备互通';
+
+  @override
+  String hivePairSshNodeDone(String name) {
+    return '已配对 $name';
+  }
 
   @override
   String get hostDetailsConnectionType => '连接方式';
@@ -24238,6 +24406,18 @@ class L10nZh extends L10n {
   String get remotePrivateKey => '私钥';
 
   @override
+  String get remotePrivateKeySavedKeep => '已保存私钥（留空保持不变）';
+
+  @override
+  String get remotePasswordSavedKeep => '已保存密码（留空保持不变）';
+
+  @override
+  String get remotePassphraseSavedKeep => '已保存私钥密码（留空保持不变）';
+
+  @override
+  String get remoteAttachTokenSavedKeep => '已保存登录令牌（留空保持不变）';
+
+  @override
   String get remoteShow => '显示';
 
   @override
@@ -28599,7 +28779,7 @@ class L10nZh extends L10n {
   String get stateAlertTurnBlocked => '这一轮被拦截了';
 
   @override
-  String get stateAlertEngineRestarted => '已中断 · 引擎重启过';
+  String get stateAlertEngineRestarted => '已中断 · 本轮未正常结束';
 
   @override
   String get stateAlertMissingKey => '出错了 · 还没有配置密钥';

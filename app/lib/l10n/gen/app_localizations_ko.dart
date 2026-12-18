@@ -1252,7 +1252,7 @@ class L10nKo extends L10n {
   String get activityTraceOutputLimit => '출력 한도 도달';
 
   @override
-  String get activityTraceEngineRestarted => '엔진 재시작으로 중단됨';
+  String get activityTraceEngineRestarted => '이번 턴이 중단됨';
 
   @override
   String get activityTraceBlocked => '차단됨';
@@ -2264,6 +2264,112 @@ class L10nKo extends L10n {
 
   @override
   String get agentLoginFailed => '로그인을 완료하지 못했어요';
+
+  @override
+  String get agentBackendChecking => '확인 중…';
+
+  @override
+  String get agentBackendBroken => '감지 오류';
+
+  @override
+  String get agentBackendNeedsComponent => 'CLI 감지됨 · 구성 요소 필요';
+
+  @override
+  String get agentScanRescan => '다시 스캔';
+
+  @override
+  String get agentScanRescanning => '스캔 중…';
+
+  @override
+  String get agentScanCliGroup => 'CLI 및 경로';
+
+  @override
+  String get agentScanExecutablePath => '실행 파일 경로';
+
+  @override
+  String get agentScanSourceOverride => '사용자 지정 경로';
+
+  @override
+  String get agentScanSourceEnv => '환경 변수';
+
+  @override
+  String get agentScanSourceNative => '공식 설치';
+
+  @override
+  String get agentScanOffPathTag => 'PATH 외부';
+
+  @override
+  String get agentScanOffPathHint => '터미널 PATH 밖의 일반 도구 폴더에서 찾았습니다. DSH Go에서는 바로 실행할 수 있습니다.';
+
+  @override
+  String agentScanNeedsComponentHint(String name) {
+    return '$name CLI가 감지되었습니다. 실행 구성 요소를 설치하면 DSH Go에서 바로 사용할 수 있습니다.';
+  }
+
+  @override
+  String get agentScanInstallComponent => '구성 요소 설치';
+
+  @override
+  String get agentScanBrokenFallback => '실행 파일은 찾았지만 확인에 실패했습니다. 다시 스캔하거나 아래에서 경로를 직접 지정해 보세요.';
+
+  @override
+  String get agentScanCustomPath => '사용자 지정 CLI 경로';
+
+  @override
+  String get agentScanAutoDetect => '자동 감지';
+
+  @override
+  String get agentScanCustomPathHint => '실행 파일의 전체 경로를 입력하세요. 비워 두면 자동 감지로 돌아갑니다.';
+
+  @override
+  String get agentScanBrowseFile => '파일 선택';
+
+  @override
+  String get agentScanSaveAndCheck => '저장 후 확인';
+
+  @override
+  String get agentScanResetAuto => '자동 감지로 복원';
+
+  @override
+  String get agentScanPathSaved => 'CLI 경로를 업데이트했습니다';
+
+  @override
+  String get agentScanPathReset => '자동 감지로 복원했습니다';
+
+  @override
+  String get agentScanManualConfig => '엔진 경로 수동 설정';
+
+  @override
+  String get agentScanManualConfigHint => '이 호스트에서 Claude, Codex 등의 실행 파일 경로를 직접 지정해요';
+
+  @override
+  String get agentWslTitle => 'WSL 환경';
+
+  @override
+  String get agentWslScanToggle => 'WSL의 CLI 스캔';
+
+  @override
+  String get agentWslNoAutoWake => '실행 중인 배포판만 스캔합니다. 절전 중인 배포판은 마지막 스냅샷만 표시하며 자동으로 깨우지 않습니다.';
+
+  @override
+  String get agentWslRunning => '실행 중';
+
+  @override
+  String get agentWslAsleep => '절전 중 · 캐시';
+
+  @override
+  String get agentWslNoClis => '발견된 Agent CLI 없음';
+
+  @override
+  String get agentWslNoDistros => '스캔할 WSL 배포판이 없습니다';
+
+  @override
+  String get agentWslFoundIn => 'WSL에서 발견됨';
+
+  @override
+  String agentWslToggleFailed(String detail) {
+    return '변경 실패: $detail';
+  }
 
   @override
   String get channelOfficial => '공식 로그인';
@@ -6970,7 +7076,7 @@ class L10nKo extends L10n {
   String get chatTurnBlocked => '이번 턴이 차단되었어요';
 
   @override
-  String get chatTurnEngineRestarted => '엔진이 재시작되어 이번 턴이 중단되었어요';
+  String get chatTurnEngineRestarted => '이번 턴이 중단되었거나 다른 엔진 프로세스에서 실행 중이에요';
 
   @override
   String get chatSignInAgain => '다시 로그인';
@@ -11063,6 +11169,9 @@ class L10nKo extends L10n {
   String get desktopSoundsSection => '소리';
 
   @override
+  String get desktopWindowTrayHardwareRender => '하드웨어 렌더링으로 복원 후 다시 시작';
+
+  @override
   String get desktopWindowTrayOpen => '열기';
 
   @override
@@ -11070,6 +11179,9 @@ class L10nKo extends L10n {
 
   @override
   String get desktopWindowTrayQuit => '종료';
+
+  @override
+  String get desktopWindowTraySoftwareRender => '소프트웨어 렌더링으로 다시 시작';
 
   @override
   String get desktopWindowTrayTip => 'DSH Go';
@@ -14924,6 +15036,63 @@ class L10nKo extends L10n {
 
   @override
   String get hiveMsgSessionReset => '기존 세션을 복구하지 못해 새 세션에서 이어가요';
+
+  @override
+  String roomSeatActions(String name) {
+    return '$name 관리';
+  }
+
+  @override
+  String get roomSeatRebind => '새 세션으로 다시 연결';
+
+  @override
+  String get roomSeatRebindAbout => '이전 세션 연결을 해제하고 다음 메시지부터 새 세션으로 이어가요';
+
+  @override
+  String get roomSeatRebindAgent => '다른 에이전트로 변경';
+
+  @override
+  String get roomSeatRebindAgentAbout => '자리와 기록은 유지한 채 다른 온라인 에이전트에게 넘겨요';
+
+  @override
+  String get roomSeatRemove => '룸에서 제거';
+
+  @override
+  String roomSeatRemoveTitle(String name) {
+    return '$name을(를) 제거할까요?';
+  }
+
+  @override
+  String get roomSeatRemoveBody => '진행 중이던 작업은 다른 멤버가 맡을 수 있게 보드로 돌아가요. 이전 룸 대화 기록과 개별 채팅 내역은 그대로 유지돼요.';
+
+  @override
+  String get roomSeatRemoveConfirm => '제거';
+
+  @override
+  String get roomDelete => '룸 삭제';
+
+  @override
+  String roomDeleteTitle(String title) {
+    return '\'$title\' 룸을 삭제할까요?';
+  }
+
+  @override
+  String get roomDeleteBody =>
+      '이 룸에서 진행 중인 작업을 멈추고 대화 로그, 작업 보드, 첨부 파일을 삭제해요. 각 에이전트의 개별 채팅 기록과 작업 공간 파일은 그대로 남아 있어요. 삭제 후에는 되돌릴 수 없어요.';
+
+  @override
+  String get roomDeleteConfirm => '룸 삭제';
+
+  @override
+  String get hivePairSshNode => '컴퓨터 노드로 페어링';
+
+  @override
+  String get hivePairSshNodeAbout => '이 호스트의 Agent 서비스와 직접 페어링해 SSH 없이도 기기 간 연동해요';
+
+  @override
+  String hivePairSshNodeDone(String name) {
+    return '$name 페어링 완료';
+  }
 
   @override
   String get hostDetailsConnectionType => '연결 방식';
@@ -24357,6 +24526,18 @@ class L10nKo extends L10n {
   String get remotePrivateKey => '개인 키';
 
   @override
+  String get remotePrivateKeySavedKeep => '개인 키가 저장되어 있어요 (비워 두면 유지)';
+
+  @override
+  String get remotePasswordSavedKeep => '비밀번호가 저장되어 있어요 (비워 두면 유지)';
+
+  @override
+  String get remotePassphraseSavedKeep => '개인 키 암호가 저장되어 있어요 (비워 두면 유지)';
+
+  @override
+  String get remoteAttachTokenSavedKeep => '로그인 토큰이 저장되어 있어요 (비워 두면 유지)';
+
+  @override
   String get remoteShow => '표시';
 
   @override
@@ -28766,7 +28947,7 @@ class L10nKo extends L10n {
   String get stateAlertTurnBlocked => '이번 턴이 차단되었어요';
 
   @override
-  String get stateAlertEngineRestarted => '중단됨 · 엔진이 재시작되었어요';
+  String get stateAlertEngineRestarted => '중단됨 · 이번 턴이 완료되지 않았어요';
 
   @override
   String get stateAlertMissingKey => '오류 · API 키가 설정되지 않았어요';

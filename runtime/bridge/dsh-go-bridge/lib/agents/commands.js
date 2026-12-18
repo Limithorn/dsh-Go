@@ -161,6 +161,28 @@ export function createAgentCommands(hub, {
       await hub.rooms.setSeatMode({ room, seat, mode: mode.trim() });
       return {};
     },
+    async 'room-seat-remove'(message) {
+      const room = str(message.room, 64), seat = str(message.seat, 128);
+      if (!room || !seat) throw bad('room and seat are required');
+      await hub.rooms.removeSeat({ room, seat });
+      return {};
+    },
+    async 'room-seat-rebind'(message) {
+      const room = str(message.room, 64), seat = str(message.seat, 128);
+      if (!room || !seat) throw bad('room and seat are required');
+      const agent = str(message.agent, 128)?.trim() || undefined;
+      const session = str(message.session, 1024)?.trim() || undefined;
+      const cwd = folderOf(str(message.cwd))?.trim() || undefined;
+      const mode = str(message.mode, 128)?.trim() || undefined;
+      await hub.rooms.rebindSeat({ room, seat, agent, session, cwd, mode });
+      return {};
+    },
+    async 'room-delete'(message) {
+      const room = str(message.room, 64);
+      if (!room) throw bad('room is required');
+      await hub.rooms.delete({ room });
+      return {};
+    },
     // What a session waits for the person to decide (asks.js): `ask` is the id the hive showed.
     async 'ask-answer'(message) {
       const key = str(message.key, 1024), ask = str(message.ask, 1024), option = str(message.option, 512), text = str(message.text, 100_000);
@@ -251,13 +273,36 @@ export function createAgentCommands(hub, {
       return hub.channelDsh(channelIdOf(message), route);
     },
     async list(message) {
-      return { backends: await hub.list({ locale: message.lang, refresh: message.refresh === true, only: message.only }), live: hub.liveSessions() };
+      const listOpts = {
+        locale: message.lang,
+        refresh: message.refresh === true,
+        only: message.only,
+        mode: message.mode,
+        wsl: message.wsl,
+      };
+      const snapshot = typeof hub.listSnapshot === 'function'
+        ? await hub.listSnapshot(listOpts)
+        : { backends: await hub.list(listOpts) };
+      return {
+        backends: snapshot.backends,
+        live: hub.liveSessions(),
+        ...(snapshot.wsl ? { wsl: snapshot.wsl } : {}),
+      };
+    },
+    async 'backend-path-set'(message) {
+      const backend = str(message.backend, 128);
+      if (!backend) throw bad('backend is required');
+      if (message.path !== undefined && message.path !== null && typeof message.path !== 'string') {
+        throw bad('path must be a string or null');
+      }
+      return hub.setBackendPath(backend, message.path ?? null, { locale: message.lang });
     },
     settings(message) {
-      const { idleMinutes, maxLive } = message;
+      const { idleMinutes, maxLive, scanWsl } = message;
       if (idleMinutes !== undefined && ![0, 5, 10, 30, 60].includes(idleMinutes)) throw bad('idleMinutes must be 0, 5, 10, 30 or 60');
       if (maxLive !== undefined && (!Number.isInteger(maxLive) || maxLive < 1 || maxLive > 8)) throw bad('maxLive must be an integer from 1 to 8');
-      return hub.settings({ idleMinutes, maxLive });
+      if (scanWsl !== undefined && typeof scanWsl !== 'boolean') throw bad('scanWsl must be a boolean');
+      return hub.settings({ idleMinutes, maxLive, scanWsl });
     },
     async sessions(message) {
       return catalog(str(message.backend, 128) ?? '', { cwd: str(message.cwd), locale: message.lang, cached: message.cached === true });
