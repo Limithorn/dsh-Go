@@ -8627,6 +8627,16 @@ class L10nJa extends L10n {
   String get companionVoiceCustom => 'カスタムHTTP';
 
   @override
+  String get companionVoiceEdge => 'Edge online (Microsoft)';
+
+  @override
+  String get companionVoiceEdgeHint => 'The voices behind Edge\'s read-aloud: no key, no charge, needs a network';
+
+  @override
+  String get companionVoiceEdgeFooter =>
+      'The text goes to Microsoft only to be spoken, and is not kept. The pace above applies.';
+
+  @override
   String get companionVoiceCustomHint => 'その他のAPI：リクエストとレスポンス形式を自分で指定します';
 
   @override
@@ -27986,6 +27996,15 @@ class L10nJa extends L10n {
   String get speechCallHangUp => '通話終了';
 
   @override
+  String get speechCallCollapse => 'Shrink the call';
+
+  @override
+  String get speechCallExpand => 'Open the call';
+
+  @override
+  String get speechCallPictureInPicture => 'Shrink to a small window';
+
+  @override
   String get speechCallSpeakerOn => 'スピーカー';
 
   @override
@@ -27996,6 +28015,74 @@ class L10nJa extends L10n {
 
   @override
   String get speechCallSettings => '通話設定';
+
+  @override
+  String get speechCallAec => 'Software echo cancellation';
+
+  @override
+  String get speechCallAecHint =>
+      'Decode her call voice to PCM as a reference and cancel one more layer on top of the system AEC; off uses the system canceller alone';
+
+  @override
+  String get speechCallAecLevel => 'Echo gate';
+
+  @override
+  String get speechCallAecLevelHint =>
+      'While she speaks, audio below this level is not taken for a person, so her own echo cannot stop her; higher is safer but misses quiet interruptions';
+
+  @override
+  String speechCallAecLevelValue(String db) {
+    return '$db dBFS';
+  }
+
+  @override
+  String get speechCallMicGain => 'Microphone gain';
+
+  @override
+  String get speechCallMicGainHint =>
+      'Amplifies the call microphone after echo cancellation and before recognition; use it when you are hard to hear';
+
+  @override
+  String speechCallMicGainValue(String gain) {
+    return '$gain×';
+  }
+
+  @override
+  String get voiceEnhanceTitle => 'Call enhancement';
+
+  @override
+  String get voiceEnhanceFooter =>
+      'These are the fork\'s call enhancements; switch the master off to return to upstream behaviour: system AEC only, no level floor, gain 1×.';
+
+  @override
+  String get voiceEnhanceEnabled => 'Enable call enhancement';
+
+  @override
+  String get voiceEnhanceEnabledHint => 'Off restores the upstream call capture and disables the options below';
+
+  @override
+  String get voiceEnhanceMeasure => 'Measure my voice range';
+
+  @override
+  String get voiceEnhanceMeasureHint =>
+      'Tap in a quiet room; I listen for 2.4 s and only show the voice level range, changing nothing';
+
+  @override
+  String get voiceEnhanceMeasuring => 'Listening… (about 2.4 s)';
+
+  @override
+  String voiceEnhanceRange(String low, String high, String mid) {
+    return 'Voice is about $low…$high dBFS (median $mid)';
+  }
+
+  @override
+  String get voiceEnhanceBusy => 'The microphone is busy (a call or dictation); try again later';
+
+  @override
+  String get voiceEnhanceDenied => 'No recording permission; allow the microphone once in a call';
+
+  @override
+  String get voiceEnhanceUnavailable => 'No clear voice heard; move closer and try again';
 
   @override
   String get speechCallPause => '話し終わりと判断する間';
@@ -28062,6 +28149,390 @@ class L10nJa extends L10n {
 
   @override
   String get speechInsecure => 'サービスURLがHTTPSではないため、漏えい防止のためキーを送信しません。';
+
+  @override
+  String get speechVoiceprintProfiles => 'Enrolled voices';
+
+  @override
+  String get speechVoiceprintListTitle => 'Enrolled voices';
+
+  @override
+  String get speechVoiceprintAdd => 'Add a voice';
+
+  @override
+  String get speechVoiceprintFull => 'Five at most';
+
+  @override
+  String get speechVoiceprintFullHint => 'Delete one to record another';
+
+  @override
+  String speechVoiceprintRecordedAt(String date) {
+    return 'Added $date';
+  }
+
+  @override
+  String get speechVoiceprintRename => 'Rename';
+
+  @override
+  String get speechVoiceprintDelete => 'Delete this voice';
+
+  @override
+  String get speechVoiceprintDeleteConfirm => 'She will no longer recognise this person. Delete it?';
+
+  @override
+  String get speechVoiceprintEnrollTitle => 'Record a voice';
+
+  @override
+  String get speechVoiceprintStepOne => 'Say something at your normal volume';
+
+  @override
+  String get speechVoiceprintStepTwo => 'Now a little further away';
+
+  @override
+  String get speechVoiceprintStepThree => 'Now with some background noise';
+
+  @override
+  String get speechVoiceprintStepHint => 'No script — talk the way you normally would';
+
+  @override
+  String get speechVoiceprintListening => 'Listening…';
+
+  @override
+  String get speechVoiceprintTooQuiet => 'Too quiet — come a little closer';
+
+  @override
+  String get speechVoiceprintTooNoisy => 'A bit noisy — somewhere quieter';
+
+  @override
+  String get speechVoiceprintTooShort => 'Too short — keep talking a little longer';
+
+  @override
+  String get speechVoiceprintGood => 'Good';
+
+  @override
+  String get speechVoiceprintNext => 'Next';
+
+  @override
+  String get speechVoiceprintRetryThis => 'Say this one again';
+
+  @override
+  String speechVoiceprintRetryThisHint(int count, int left) {
+    return '$count kept, $left to go';
+  }
+
+  @override
+  String get speechVoiceprintCancel => 'Cancel';
+
+  @override
+  String get speechVoiceprintSaving => 'Comparing…';
+
+  @override
+  String get speechVoiceprintSelfCheckFailed => 'That take differed a lot from the others — record it again';
+
+  @override
+  String speechVoiceprintSelfCheckFailedNum(String score, String need) {
+    return 'The least consistent take scores $score, below $need. Say that one again';
+  }
+
+  @override
+  String get speechVoiceprintDuplicate => 'This sounds familiar';
+
+  @override
+  String speechVoiceprintDuplicateHint(String name) {
+    return 'It is very close to \"$name\". Replace that one, or cancel?';
+  }
+
+  @override
+  String get speechVoiceprintOverwrite => 'Replace';
+
+  @override
+  String get speechVoiceprintUnsupported => 'This phone cannot tell voices apart';
+
+  @override
+  String get speechVoiceprintStart => 'Start recording';
+
+  @override
+  String speechVoiceprintMeter(String ms, String db, String noise) {
+    return '$ms s · $db dB · noise $noise';
+  }
+
+  @override
+  String get speechVoiceprintDiagnostics => 'Voiceprint diagnostics';
+
+  @override
+  String get speechVoiceprintDiagTry => 'Say a line';
+
+  @override
+  String get speechVoiceprintDiagTryHint =>
+      'Tap, say one sentence, and see what it is judged as and by how much. No call needed.';
+
+  @override
+  String get speechVoiceprintDiagTryRecording => 'Recording… speak';
+
+  @override
+  String speechVoiceprintDiagTryResult(String verdict) {
+    return 'That was $verdict';
+  }
+
+  @override
+  String speechVoiceprintDiagTryScore(String score, String accept, String reject) {
+    return 'Similarity $score (own line $accept, stranger line $reject)';
+  }
+
+  @override
+  String get speechVoiceprintDiagSelfCheckRunning => 'Comparing…';
+
+  @override
+  String speechVoiceprintDiagSelfMin(String score) {
+    return '$score';
+  }
+
+  @override
+  String get speechVoiceprintDiagTryShort => 'Too short — once more';
+
+  @override
+  String get speechVoiceprintDiagTryFail => 'Could not read a voiceprint from that; try again';
+
+  @override
+  String get speechVoiceprintDiagNeedProfile => 'Enrol a voiceprint first';
+
+  @override
+  String get speechVoiceprintDiagListTitle => 'Every decision';
+
+  @override
+  String get speechVoiceprintDiagOver => 'over her';
+
+  @override
+  String get speechVoiceprintDiagYou => 'own voice';
+
+  @override
+  String get speechVoiceprintDiagOther => 'stranger';
+
+  @override
+  String get speechVoiceprintDiagUnknown => 'unsure';
+
+  @override
+  String get speechVoiceprintDiagClear => 'Clear';
+
+  @override
+  String get speechVoiceprintSource => 'Which input to record';
+
+  @override
+  String get speechVoiceprintSourceCall => 'Call';
+
+  @override
+  String get speechVoiceprintSourceWake => 'Wake';
+
+  @override
+  String get speechVoiceprintSourceUnprocessed => 'Unprocessed';
+
+  @override
+  String get speechVoiceprintSourceCallHint =>
+      'The call path applies noise reduction; record this one for barge-in. Record a wake one too if you want wake-up to know you.';
+
+  @override
+  String get speechVoiceprintSourceWakeHint =>
+      'The wake path has no noise reduction; this one is for calling her by name. Barge-in still needs a call template.';
+
+  @override
+  String get speechVoiceprintSourceUnprocessedHint =>
+      'Asks the system to leave the signal untouched. Some phones feed third-party apps very low levels; this path is the most likely to get a normal one.';
+
+  @override
+  String get speechVoiceprintPlayClip => 'Play the recorded clip';
+
+  @override
+  String get speechVoiceprintPlayable => 'playable';
+
+  @override
+  String get speechVoiceprintDiagRowHint => 'Record one line and see right away who it is taken for, and the score';
+
+  @override
+  String get speechVoiceprintEntry => 'Voiceprint enrollment';
+
+  @override
+  String get speechVoiceprintEntryHint => 'Record your voice; play it back, rename or delete it later';
+
+  @override
+  String get speechVoiceprintInCall => 'A call is running; end it before recording';
+
+  @override
+  String get speechVoiceprintModelMissing =>
+      'The speaker model is not bundled yet; recording and playback work, but no voiceprint can be computed for now';
+
+  @override
+  String get wakeSectionTitle => 'Wake word';
+
+  @override
+  String get wakeToggle => 'Wake it by name';
+
+  @override
+  String wakeToggleHint(String word) {
+    return 'Say \"$word\" to start a call';
+  }
+
+  @override
+  String get wakeToggleOn => 'Listening for your name';
+
+  @override
+  String get wakeSectionFooter =>
+      'While this is on the microphone stays open and a notification stays in the shade. Listening in the background needs a microphone-type foreground service; turning it off stops it.';
+
+  @override
+  String get wakeProblemMicBusy => 'Another app is holding the microphone';
+
+  @override
+  String get wakeProblemModel => 'The wake model could not be loaded';
+
+  @override
+  String get wakeProblemService => 'The system refused the microphone in the background';
+
+  @override
+  String get wakeSessionTitle => 'After it wakes';
+
+  @override
+  String get wakeSessionNew => 'A new conversation each time';
+
+  @override
+  String get wakeWordTitle => 'Wake word';
+
+  @override
+  String get wakeWordHint => 'Chinese, e.g. 你好肥鱼';
+
+  @override
+  String get wakeSensitivityTitle => 'Wake sensitivity';
+
+  @override
+  String get wakeSensitivityHint =>
+      'How close it must be to count as calling it. Raise it if it wakes too easily, lower it if it does not hear you';
+
+  @override
+  String get wakeSensitivitySensitive => 'Sensitive';
+
+  @override
+  String get wakeSensitivityNormal => 'Normal';
+
+  @override
+  String get wakeSensitivityStrict => 'Strict';
+
+  @override
+  String get speechVoiceprintGateTitle => 'Voiceprint gate';
+
+  @override
+  String get speechVoiceprintGateFooter =>
+      'Only voices you have recorded count: you can interrupt, others follow the switch below. With the master off a call never goes through voiceprint at all (same as if this layer did not exist). The \"best\" score is how much the closest moment resembled you; the threshold is what is required now — compare the two when nothing interrupted.';
+
+  @override
+  String get speechVoiceprintGateEnabled => 'Enable the voiceprint gate';
+
+  @override
+  String get speechVoiceprintGateEnabledHint => 'Off lets every voice interrupt (upstream behaviour)';
+
+  @override
+  String get speechVoiceprintGateOthers => 'Let others interrupt';
+
+  @override
+  String get speechVoiceprintGateOthersHint => 'Off means only voices you recorded can interrupt';
+
+  @override
+  String get speechVoiceprintGateLevel => 'Judging threshold';
+
+  @override
+  String get speechVoiceprintGateLevelHint => 'Does not answer you: loosen. Mistakes others for you: tighten';
+
+  @override
+  String get speechVoiceprintGateLevelLoose => 'Loose';
+
+  @override
+  String get speechVoiceprintGateLevelNormal => 'Normal';
+
+  @override
+  String get speechVoiceprintGateLevelStrict => 'Strict';
+
+  @override
+  String get speechVoiceprintGateLevelVeryStrict => 'Very strict';
+
+  @override
+  String get speechVoiceprintGateOff => 'Off: calls skip the voiceprint gate';
+
+  @override
+  String get speechVoiceprintGateOffHint =>
+      'When on, only recorded voices interrupt; other voices follow \"Let others interrupt\"';
+
+  @override
+  String get speechVoiceprintGateNoProfiles => 'No voice recorded yet';
+
+  @override
+  String get speechVoiceprintGateNoProfilesHint =>
+      'Add a voice first — without something to compare against the gate does nothing (tap \"Recorded voices\" below)';
+
+  @override
+  String get speechVoiceprintGateLoading => 'Model loading…';
+
+  @override
+  String get speechVoiceprintGateLoadingHint =>
+      'The first switch-on loads a 28 MB model (a few seconds); it takes effect by itself';
+
+  @override
+  String get speechVoiceprintGateBlocked => 'This phone cannot load the model (calls work as usual)';
+
+  @override
+  String get speechVoiceprintGateUnavailable => 'Voiceprint status is unavailable (calls work as usual)';
+
+  @override
+  String get speechVoiceprintGateUnavailableHint =>
+      'No voiceprint channel on this device; tap to retry or check the log';
+
+  @override
+  String speechVoiceprintGateIdle(String count, String accept) {
+    return 'Active: $count profiles, threshold $accept';
+  }
+
+  @override
+  String get speechVoiceprintGateIdleHint =>
+      'No judging yet; after the next call this line says why it blocked or not. Tap to refresh';
+
+  @override
+  String speechVoiceprintGateInCall(String judged, String best) {
+    return 'In a call: judged $judged times, best $best';
+  }
+
+  @override
+  String get speechVoiceprintGateInCallHint => 'Live numbers; tap to refresh';
+
+  @override
+  String get speechVoiceprintGateNoAudio => 'Last call received no voice windows';
+
+  @override
+  String get speechVoiceprintGateNoAudioHint =>
+      'The microphone gave no data, or nothing played in that call — not a score problem';
+
+  @override
+  String speechVoiceprintGateAllSilent(String judged) {
+    return 'Last call received $judged windows, all judged as no speech';
+  }
+
+  @override
+  String get speechVoiceprintGateAllSilentHint =>
+      'Too quiet or too noisy; get closer, or raise the mic gain under \"Call enhancement\"';
+
+  @override
+  String speechVoiceprintGateLow(String judged, String best, String accept) {
+    return 'Last call judged $judged times, best $best, threshold $accept — score too low';
+  }
+
+  @override
+  String get speechVoiceprintGateLowHint =>
+      'Loosen the threshold, or record again in a quiet room (closer = higher score)';
+
+  @override
+  String speechVoiceprintGatePass(String judged, String best, String accept) {
+    return 'Last call judged $judged times, best $best ≥ threshold $accept — score passed';
+  }
+
+  @override
+  String get speechVoiceprintGatePassHint =>
+      'If nothing interrupted, check the \"Barge in\" and \"Let others interrupt\" switches';
 
   @override
   String starPromptTitle(int hours) {

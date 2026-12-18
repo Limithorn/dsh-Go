@@ -854,5 +854,8 @@
   "companionBindSessionDone": "Ya volviste a esa conversación.",
   "companionBindSessionUnsupported": "El motor de este host es demasiado antiguo para vincular una sesión existente. Actualiza el host primero.",
   "companionBindSessionInUse": "Esa conversación ya está vinculada a otro compañero.",
-  "companionBindSessionFailed": "No se pudo vincular. Inténtalo de nuevo más tarde."
+  "companionBindSessionFailed": "No se pudo vincular. Inténtalo de nuevo más tarde.",
+  "companionVoiceEdge": "Edge online (Microsoft)",
+  "companionVoiceEdgeHint": "The voices behind Edge's read-aloud: no key, no charge, needs a network",
+  "companionVoiceEdgeFooter": "The text goes to Microsoft only to be spoken, and is not kept. The pace above applies."
 }

@@ -854,5 +854,8 @@
   "companionBindSessionDone": "Переключено обратно на этот чат.",
   "companionBindSessionUnsupported": "Движок на этом хосте слишком старый для привязки старого чата. Сначала обнови хост.",
   "companionBindSessionInUse": "Этот чат уже привязан к другому компаньону.",
-  "companionBindSessionFailed": "Не удалось привязать чат. Попробуй позже."
+  "companionBindSessionFailed": "Не удалось привязать чат. Попробуй позже.",
+  "companionVoiceEdge": "Edge online (Microsoft)",
+  "companionVoiceEdgeHint": "The voices behind Edge's read-aloud: no key, no charge, needs a network",
+  "companionVoiceEdgeFooter": "The text goes to Microsoft only to be spoken, and is not kept. The pace above applies."
 }

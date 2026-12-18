@@ -854,5 +854,8 @@
   "companionBindSessionDone": "이 대화로 돌아왔어요.",
   "companionBindSessionUnsupported": "이 호스트 엔진 버전이 오래되어 기존 세션을 연결할 수 없어요. 먼저 호스트를 업데이트해 주세요.",
   "companionBindSessionInUse": "이 대화는 이미 다른 컴패니언에 연결되어 있어요.",
-  "companionBindSessionFailed": "연결하지 못했어요. 잠시 후 다시 시도해 주세요."
+  "companionBindSessionFailed": "연결하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  "companionVoiceEdge": "Edge online (Microsoft)",
+  "companionVoiceEdgeHint": "The voices behind Edge's read-aloud: no key, no charge, needs a network",
+  "companionVoiceEdgeFooter": "The text goes to Microsoft only to be spoken, and is not kept. The pace above applies."
 }

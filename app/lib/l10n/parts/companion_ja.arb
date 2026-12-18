@@ -854,5 +854,8 @@
   "companionBindSessionDone": "このチャットに切り替えたよ。",
   "companionBindSessionUnsupported": "このホストのエンジンはバージョンが古いため、既存セッションの紐づけに対応していません。先にホストを更新してください。",
   "companionBindSessionInUse": "このチャットはすでに別のコンパニオンに紐づけられています。",
-  "companionBindSessionFailed": "紐づけられませんでした。後でもう一度お試しください。"
+  "companionBindSessionFailed": "紐づけられませんでした。後でもう一度お試しください。",
+  "companionVoiceEdge": "Edge online (Microsoft)",
+  "companionVoiceEdgeHint": "The voices behind Edge's read-aloud: no key, no charge, needs a network",
+  "companionVoiceEdgeFooter": "The text goes to Microsoft only to be spoken, and is not kept. The pace above applies."
 }
