@@ -70,6 +70,7 @@ enum SpotCondition {
 enum SettingsPageId {
   hub,
   models,
+  agentChannels,
   permission,
   personalization,
   replyPrefs,
@@ -395,6 +396,15 @@ final _pages = <SettingsPageMeta>[
     keywords: (l) => l.searchKwModels,
     freq: Freq.medium,
     links: const ['models'],
+  ),
+  // Agents' official sign-in or a channel (ModelChannelsPage); reached from
+  // the Agents row and search, no row of its own on the hub.
+  SettingsPageMeta(
+    SettingsPageId.agentChannels,
+    title: (l) => l.modelChannelsTitle,
+    keywords: (l) => l.searchKwAgentChannels,
+    links: const ['agent-channels'],
+    row: false,
   ),
   SettingsPageMeta(
     SettingsPageId.permission,
@@ -1281,6 +1291,12 @@ abstract final class Spots {
   );
 
   // 远程主机.
+  static final pairComputer = SettingSpot(
+    'pair-computer',
+    page: SettingsPageId.remote,
+    title: (l) => l.computerPairEntry,
+    keywords: (l) => l.searchKwPairComputer,
+  );
   static final addSshHost = SettingSpot(
     'add-ssh-host',
     page: SettingsPageId.remote,
@@ -1448,6 +1464,7 @@ final _rows = <SettingSpot>[
   Spots.openDocumentsUi,
   Spots.engineReset,
   Spots.engineUninstall,
+  Spots.pairComputer,
   Spots.addSshHost,
   Spots.remoteAutoConnect,
   Spots.remoteCompactHistory,
