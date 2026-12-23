@@ -43,6 +43,29 @@ class _RestartingHost extends LocalHost {
   };
 }
 
+class _StoppableHost extends LocalHost {
+  _StoppableHost(Directory home, this.up)
+    : super(
+        place: LocalHostPlace(home: home),
+        loadPackage: () => throw StateError('unused'),
+      );
+
+  final AgentHostPlace up;
+  var ensures = 0;
+  var stops = 0;
+
+  @override
+  Future<AgentHostPlace> ensure() async {
+    ensures++;
+    return up;
+  }
+
+  @override
+  Future<void> stop({Duration timeout = const Duration(milliseconds: 1500)}) async {
+    stops++;
+  }
+}
+
 class _CapturingFirewall extends WindowsFirewallChannel {
   const _CapturingFirewall(this.elevated);
 
@@ -365,6 +388,219 @@ void main() {
     expect(queries, [
       {'ping': '1'},
     ]);
+  });
+
+  test('stop writes stop marker when installed, posts action=stop with auth cookie, and waits for exit', () async {
+    final received = <({String method, String path, String? cookie, String body})>[];
+    late HttpServer server;
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    addTearDown(() {
+      if (home.existsSync()) home.deleteSync(recursive: true);
+    });
+
+    final place = LocalHostPlace(home: home);
+    Directory('${place.root.path}/host').createSync(recursive: true);
+    File('${place.root.path}/host/state.json').writeAsStringSync(
+      jsonEncode({
+        'current': {'id': '2.1.1+1', 'hash': 'h1'},
+      }),
+    );
+    place.data.createSync(recursive: true);
+    File('${place.data.path}/host.json').writeAsStringSync(
+      jsonEncode({'url': 'http://127.0.0.1:${server.port}', 'token': 'tok-stop'}),
+    );
+
+    server.listen((request) async {
+      final body = await utf8.decoder.bind(request).join();
+      received.add((
+        method: request.method,
+        path: request.uri.path,
+        cookie: request.headers.value(HttpHeaders.cookieHeader),
+        body: body,
+      ));
+      request.response.statusCode = 200;
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(jsonEncode({'v': 1, 'version': '0.1.0', 'build': 'h1'}));
+      await request.response.close();
+      if (request.method == 'POST') {
+        unawaited(server.close(force: true));
+      }
+    });
+
+    final host = LocalHost(place: place, loadPackage: () => throw StateError('unused'));
+    await host.stop();
+
+    final stopFile = File('${place.root.path}/host/stop');
+    expect(stopFile.existsSync(), isTrue);
+    expect(stopFile.readAsStringSync(), isEmpty);
+    expect(received, hasLength(1));
+    expect(received.single.method, 'POST');
+    expect(received.single.path, '/dsh-go/v1/agent-host');
+    expect(received.single.cookie, 'dsh-go-agents-auth=tok-stop');
+    expect(jsonDecode(received.single.body), {'action': 'stop'});
+  });
+
+  test('stop tolerates missing, invalid, or dead host.json without throwing', () async {
+    addTearDown(() {
+      if (home.existsSync()) home.deleteSync(recursive: true);
+    });
+    final place = LocalHostPlace(home: home);
+    final host = LocalHost(place: place, loadPackage: () => throw StateError('unused'));
+
+    await host.stop();
+    expect(File('${place.root.path}/host/stop').existsSync(), isFalse);
+
+    place.data.createSync(recursive: true);
+    final hostFile = File('${place.data.path}/host.json')..writeAsStringSync('{not json');
+    await host.stop();
+
+    final probe = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final deadPort = probe.port;
+    await probe.close(force: true);
+    hostFile.writeAsStringSync(jsonEncode({'url': 'http://127.0.0.1:$deadPort', 'token': 'tok-dead'}));
+    await host.stop(timeout: const Duration(milliseconds: 500));
+  });
+
+  test('stopForQuit cancels gateway watch, stops host, and prevents retry restarts', () async {
+    addTearDown(() {
+      if (home.existsSync()) home.deleteSync(recursive: true);
+    });
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    final host = _StoppableHost(home, AgentHostPlace(port: server.port, token: 'test'));
+    late HttpResponse watch;
+    HttpResponse? remoteWatch;
+    var watchRequests = 0;
+    var remoteWatchRequests = 0;
+    server.listen((request) async {
+      if (request.uri.path == '/dsh-go/v1/remote-account') {
+        remoteWatchRequests++;
+        final res = remoteWatch = request.response..bufferOutput = false;
+        res.write('data: {"signedIn":false,"status":"signed_out"}\n\n');
+        await res.flush();
+        return;
+      }
+      watchRequests++;
+      watch = request.response..bufferOutput = false;
+      watch.write('data: {"id":"a","name":"desk"}\n\n');
+      await watch.flush();
+    });
+    final container = ProviderContainer(
+      overrides: [
+        localHostProvider.overrideWithValue(host),
+        localComputerRetryProvider.overrideWithValue(Duration.zero),
+      ],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(localComputerProvider.notifier);
+    await _until(() => container.read(localComputerProvider).phase == ThisComputerPhase.ready);
+    expect(host.ensures, 1);
+
+    await controller.stopForQuit();
+    await controller.stopForQuit();
+    await controller.retry();
+    // Simulate the stopping host dropping both SSE streams while retry delay is zero.
+    await watch.close();
+    await remoteWatch?.close();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    expect(host.stops, 1);
+    expect(host.ensures, 1);
+    expect(watchRequests, 1);
+    expect(remoteWatchRequests, lessThanOrEqualTo(1));
+    expect(controller.connection, isNull);
+  });
+
+  test('remote-account SSE self-heals after transient drop/503 and stops on 404', () async {
+    addTearDown(() {
+      if (home.existsSync()) home.deleteSync(recursive: true);
+    });
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    final host = _StoppableHost(home, AgentHostPlace(port: server.port, token: 'test'));
+    final openWatches = <HttpResponse>[];
+    var remoteAttempts = 0;
+    server.listen((request) async {
+      if (request.uri.path == '/dsh-go/v1/remote-account') {
+        remoteAttempts++;
+        if (remoteAttempts == 1) {
+          // 1st attempt: transient 503 error -> should auto-retry.
+          request.response.statusCode = 503;
+          await request.response.close();
+          return;
+        }
+        if (remoteAttempts == 2) {
+          // 2nd attempt: delivers state then closes cleanly (onDone) -> should auto-retry.
+          final res = request.response
+            ..bufferOutput = false
+            ..headers.contentType = ContentType('text', 'event-stream', charset: 'utf-8');
+          res.write('data: {"signedIn":false,"status":"signed_out"}\n\n');
+          await res.flush();
+          await res.close();
+          return;
+        }
+        // 3rd attempt: stays open and delivers signed-in update.
+        final res = request.response
+          ..bufferOutput = false
+          ..headers.contentType = ContentType('text', 'event-stream', charset: 'utf-8');
+        res.write('data: {"signedIn":true,"account":"alice","status":"connected"}\n\n');
+        await res.flush();
+        openWatches.add(res);
+        return;
+      }
+      final res = request.response..bufferOutput = false;
+      res.write('data: {"id":"a","name":"desk"}\n\n');
+      await res.flush();
+      openWatches.add(res);
+    });
+
+    final container = ProviderContainer(
+      overrides: [
+        localHostProvider.overrideWithValue(host),
+        localComputerRetryProvider.overrideWithValue(const Duration(milliseconds: 20)),
+      ],
+    );
+    addTearDown(() async {
+      for (final res in openWatches) {
+        await res.close();
+      }
+      container.dispose();
+    });
+    container.read(localComputerProvider);
+    await _until(() => container.read(localComputerProvider).remoteAccount?.account == 'alice');
+    expect(remoteAttempts, 3);
+    expect(container.read(localComputerProvider).remoteAccount?.signedIn, isTrue);
+
+    // Separate server returning 404 for /dsh-go/v1/remote-account must NOT retry.
+    final legacyServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => legacyServer.close(force: true));
+    var legacyRemoteHits = 0;
+    legacyServer.listen((request) async {
+      if (request.uri.path == '/dsh-go/v1/remote-account') {
+        legacyRemoteHits++;
+        request.response.statusCode = 404;
+        await request.response.close();
+        return;
+      }
+      final res = request.response..bufferOutput = false;
+      res.write('data: {"id":"b","name":"legacy"}\n\n');
+      await res.flush();
+      openWatches.add(res);
+    });
+    final legacyHost = _StoppableHost(home, AgentHostPlace(port: legacyServer.port, token: 'test'));
+    final legacyContainer = ProviderContainer(
+      overrides: [
+        localHostProvider.overrideWithValue(legacyHost),
+        localComputerRetryProvider.overrideWithValue(const Duration(milliseconds: 20)),
+      ],
+    );
+    addTearDown(legacyContainer.dispose);
+    legacyContainer.read(localComputerProvider);
+    await _until(() => legacyContainer.read(localComputerProvider).phase == ThisComputerPhase.ready);
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    expect(legacyRemoteHits, 1);
+    expect(legacyContainer.read(localComputerProvider).remoteAccount, isNull);
   });
 }
 

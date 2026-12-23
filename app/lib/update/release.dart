@@ -1,3 +1,7 @@
+import 'dart:ffi' show Abi;
+
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import 'update_config.dart';
 import 'version.dart';
 
@@ -26,7 +30,24 @@ enum ApkFlavor {
 /// No build number: GitHub rewrites `+` in asset names.
 String apkAssetName(AppVersion version, ApkFlavor flavor) => 'dsh-go-${version.name}-${flavor.name}.apk';
 
+/// Asset key in `update.json` for the desktop build this one updates to.
+String get desktopAssetKey =>
+    debugDesktopAssetKey ??
+    switch (Abi.current()) {
+      Abi.macosArm64 => 'macos-arm64',
+      Abi.macosX64 => 'macos-x64',
+      _ => 'windows-x64',
+    };
+
+@visibleForTesting
+String? debugDesktopAssetKey;
+
 final _apkAssetPattern = RegExp(r'^dsh-go-(.+)-(arm64|x64)\.apk$');
+
+/// The files a release has for [desktopAssetKey], the one to prefer first.
+List<RegExp> get _desktopAssetPatterns => desktopAssetKey.startsWith('macos-')
+    ? [RegExp('^dsh-go-${RegExp.escape(desktopAssetKey)}-(.+)\\.dmg\$')]
+    : [RegExp(r'^dsh-go-windows-x64-(.+)-setup\.exe$'), RegExp(r'^dsh-go-windows-x64-(.+)\.zip$')];
 
 /// What a manifest may name a file: it becomes a path in the download
 /// directory, so nothing that climbs out of it.
@@ -103,6 +124,7 @@ class ReleaseInfo {
     required this.version,
     required this.tag,
     required this.apks,
+    this.desktopAsset,
     this.notes = '',
     this.notesByLocale = const {},
     this.title,
@@ -115,6 +137,10 @@ class ReleaseInfo {
   final AppVersion version;
   final String tag;
   final Map<ApkFlavor, ReleaseAsset> apks;
+
+  /// The desktop build for this computer: Windows' installer (`-setup.exe`, preferred) or portable
+  /// `.zip`, a Mac's `.dmg`.
+  final ReleaseAsset? desktopAsset;
 
   /// Markdown.
   final String notes;
@@ -147,6 +173,25 @@ class ReleaseInfo {
       version: version,
       tag: tag,
       apks: {...apks, flavor: apk.withSha256(sha256)},
+      desktopAsset: desktopAsset,
+      notes: notes,
+      notesByLocale: notesByLocale,
+      title: title,
+      publishedAt: publishedAt,
+      pageUrl: pageUrl,
+      checksumsUrl: checksumsUrl,
+      patches: patches,
+    );
+  }
+
+  ReleaseInfo withDesktopSha256(String sha256) {
+    final desk = desktopAsset;
+    if (desk == null) return this;
+    return ReleaseInfo(
+      version: version,
+      tag: tag,
+      apks: apks,
+      desktopAsset: desk.withSha256(sha256),
       notes: notes,
       notesByLocale: notesByLocale,
       title: title,
@@ -171,6 +216,8 @@ class ReleaseInfo {
     'assets': {
       for (final MapEntry(key: flavor, value: asset) in apks.entries)
         flavor.name: {'name': asset.name, 'url': asset.url.toString(), 'size': ?asset.size, 'sha256': ?asset.sha256},
+      if (desktopAsset case final desk?)
+        desktopAssetKey: {'name': desk.name, 'url': desk.url.toString(), 'size': ?desk.size, 'sha256': ?desk.sha256},
     },
     if (patches.isNotEmpty)
       'patches': {
@@ -198,6 +245,8 @@ ReleaseInfo parseGithubRelease(Object? json) {
   final version = tag is String ? AppVersion.tryParse(tag) : null;
   if (version == null) throw FormatException('unrecognised tag: $tag');
   final apks = <ApkFlavor, ReleaseAsset>{};
+  final desktopPatterns = _desktopAssetPatterns;
+  final desktopAssets = List<ReleaseAsset?>.filled(desktopPatterns.length, null);
   Uri? checksums;
   for (final asset in (json['assets'] as List?)?.whereType<Map>() ?? const <Map>[]) {
     final name = asset['name'];
@@ -205,6 +254,16 @@ ReleaseInfo parseGithubRelease(Object? json) {
     if (name is! String || url == null || !url.hasScheme) continue;
     if (name == checksumsName) {
       checksums = url;
+      continue;
+    }
+    final desktop = desktopPatterns.indexWhere((pattern) => pattern.hasMatch(name));
+    if (desktop >= 0) {
+      desktopAssets[desktop] = ReleaseAsset(
+        name: name,
+        url: url,
+        size: (asset['size'] as num?)?.toInt(),
+        sha256: normalizeSha256(asset['digest']),
+      );
       continue;
     }
     final match = _apkAssetPattern.firstMatch(name);
@@ -222,6 +281,7 @@ ReleaseInfo parseGithubRelease(Object? json) {
     version: version,
     tag: tag as String,
     apks: apks,
+    desktopAsset: desktopAssets.nonNulls.firstOrNull,
     // Release bodies edited on github.com come with CRLF line ends.
     notes: (json['body'] as String? ?? '').replaceAll('\r\n', '\n'),
     title: title is String && title.trim().isNotEmpty ? title.trim() : null,
@@ -243,11 +303,27 @@ ReleaseInfo parseUpdateManifest(Object? json, {Uri? base}) {
   if (version == null) throw FormatException('unrecognised version: ${json['version']}');
   final tag = json['tag'] as String? ?? 'v${version.name}';
   final apks = <ApkFlavor, ReleaseAsset>{};
+  ReleaseAsset? desktopAsset;
   final assets = json['assets'];
   if (assets is Map) {
     for (final MapEntry(:key, :value) in assets.entries) {
+      if (value is! Map) continue;
+      if (key == desktopAssetKey) {
+        final name = value['name'] as String?;
+        if (name == null || !_fileName.hasMatch(name)) continue;
+        final raw = value['url'] as String?;
+        final url = raw == null ? githubReleaseAsset(tag, name) : (base?.resolve(raw) ?? Uri.tryParse(raw));
+        if (url == null || !url.hasScheme) continue;
+        desktopAsset = ReleaseAsset(
+          name: name,
+          url: url,
+          size: (value['size'] as num?)?.toInt(),
+          sha256: normalizeSha256(value['sha256']),
+        );
+        continue;
+      }
       final flavor = ApkFlavor.fromName(key as String?);
-      if (flavor == null || value is! Map) continue;
+      if (flavor == null) continue;
       final name = value['name'] as String? ?? apkAssetName(version, flavor);
       final raw = value['url'] as String?;
       final url = raw == null ? githubReleaseAsset(tag, name) : (base?.resolve(raw) ?? Uri.tryParse(raw));
@@ -265,6 +341,7 @@ ReleaseInfo parseUpdateManifest(Object? json, {Uri? base}) {
     version: version,
     tag: tag,
     apks: apks,
+    desktopAsset: desktopAsset,
     notes: json['notes'] as String? ?? '',
     notesByLocale: {
       if (json['notesByLocale'] case final Map<String, Object?> byLocale)

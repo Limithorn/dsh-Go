@@ -12,6 +12,7 @@
 
 #include "render_config.h"
 #include "win32_window.h"
+#include "windows_drop.h"
 #include "windows_tray.h"
 
 // A window that hosts a Flutter view plus Windows-native desktop channels
@@ -22,7 +23,8 @@ class FlutterWindow : public Win32Window {
   FlutterWindow(const flutter::DartProject& project,
                 render_config::Resolution render_resolution,
                 std::wstring render_config_path,
-                std::wstring render_diag_path);
+                std::wstring render_diag_path,
+                bool start_minimized = false);
   virtual ~FlutterWindow();
 
  protected:
@@ -33,7 +35,9 @@ class FlutterWindow : public Win32Window {
                          LPARAM const lparam) noexcept override;
 
  private:
+  void CleanupBeforeEngineTeardown();
   void RegisterWindowsChannel();
+  void RegisterDropTarget();
   void HandleWindowsCall(
       const flutter::MethodCall<flutter::EncodableValue>& call,
       std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
@@ -51,6 +55,23 @@ class FlutterWindow : public Win32Window {
   void HandleSetRenderMode(
       const flutter::EncodableMap* args,
       std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
+  void HandleReadClipboardAttachment(
+      const flutter::EncodableMap* args,
+      std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
+  void HandleSetDropEnabled(
+      const flutter::EncodableValue* args,
+      std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
+  void HandleSetAutoStart(
+      const flutter::EncodableMap* args,
+      std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
+  void HandleGetDesktopInstallInfo(
+      std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
+  void HandleLaunchDesktopInstaller(
+      const flutter::EncodableMap* args,
+      std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
+  void HandleRevealInExplorer(
+      const flutter::EncodableMap* args,
+      std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
 
   // The project to run.
   flutter::DartProject project_;
@@ -61,10 +82,11 @@ class FlutterWindow : public Win32Window {
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
 
-  // Native `dsh/windows` channel (firewall elevation and system tray).
+  // Native `dsh/desktop` channel (firewall, tray, render mode, clipboard, drop).
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       windows_channel_;
   WindowsTray tray_;
+  WindowsDropTarget* drop_target_ = nullptr;
   std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
       pending_firewall_result_;
   std::shared_ptr<std::atomic<bool>> alive_ =
@@ -72,6 +94,7 @@ class FlutterWindow : public Win32Window {
 
   // Whether the window has been shown yet (see the fallback in OnCreate).
   bool shown_ = false;
+  bool start_minimized_ = false;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_
