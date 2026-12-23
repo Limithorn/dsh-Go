@@ -17,6 +17,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../secrets/secure_storage.dart' show AppSecureStorage;
 import '../speech/deepseek_speech.dart';
 
 // fork(tts): Edge 云端音源，A 区实现自成一体（app/lib/speech/edge_tts.dart）。
@@ -420,7 +421,7 @@ const companionVoiceKeys = VoiceSettingsKeys(
 
 /// One set of voice settings; null until read (then nothing speaks).
 abstract class VoiceOutputSettingsController extends Notifier<CompanionVoiceSettings?> {
-  static const _secure = FlutterSecureStorage();
+  static const _secure = FlutterSecureStorage(mOptions: AppSecureStorage.macKeychain);
 
   VoiceSettingsKeys get keys;
 

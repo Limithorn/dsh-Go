@@ -34,7 +34,7 @@ void main() {
   final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
   group('WindowsFirewallChannel', () {
-    const channel = MethodChannel('dsh/windows');
+    const channel = MethodChannel('dsh/desktop');
 
     tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
@@ -214,7 +214,7 @@ void main() {
   });
 
   group('DesktopWindow native Windows tray & lifecycle', () {
-    const windowsChannel = MethodChannel('dsh/windows');
+    const runnerChannel = MethodChannel('dsh/desktop');
     const windowManagerChannel = MethodChannel('window_manager');
 
     late List<MethodCall> winCalls;
@@ -232,7 +232,7 @@ void main() {
       exitCodes = [];
       DesktopWindow.instance.debugExit = exitCodes.add;
 
-      messenger.setMockMethodCallHandler(windowsChannel, (call) async {
+      messenger.setMockMethodCallHandler(runnerChannel, (call) async {
         winCalls.add(call);
         if (call.method == 'getRenderMode') {
           return {'mode': 'auto', 'effective': 'hardware', 'source': 'default', 'anglePlatform': ''};
@@ -256,7 +256,7 @@ void main() {
       DesktopWindow.instance.debugReset();
       AppLocale.use(AppLocale.zhCN);
       debugDesktop = null;
-      messenger.setMockMethodCallHandler(windowsChannel, null);
+      messenger.setMockMethodCallHandler(runnerChannel, null);
       messenger.setMockMethodCallHandler(windowManagerChannel, null);
     });
 
@@ -269,7 +269,7 @@ void main() {
       expect(initArgs['toolTip'], 'DSH Go');
       expect((initArgs['iconPath'] as String).endsWith(r'data\flutter_assets\desktop\app_icon.ico'), isTrue);
       final zhItems = (initArgs['items'] as List).cast<Map>();
-      expect(zhItems.map((e) => e['label']).whereType<String>().toList(), ['打开', '配对手机', '使用软件渲染重启', '退出']);
+      expect(zhItems.map((e) => e['label']).whereType<String>().toList(), ['打开', '配对手机', '检查更新', '使用软件渲染重启', '退出']);
 
       // DesktopChannels handles `dsh/notify` `updateChannels` by refreshing the tray menu,
       // while leaving `status` unimplemented so NotifyChannel reports unavailable on desktop.
@@ -282,7 +282,7 @@ void main() {
       final enItems = ((updateCall.arguments! as Map)['items'] as List).cast<Map>();
       expect(
         enItems.map((e) => e['label']).whereType<String>().toList(),
-        ['Open', 'Pair a phone', 'Restart with software rendering', 'Quit'],
+        ['Open', 'Pair a phone', 'Check for updates', 'Restart with software rendering', 'Quit'],
       );
 
       // Switching back to AppLanguage.system sends `locale: null` before MaterialApp updates AppLocale.current;
@@ -294,7 +294,7 @@ void main() {
 
       await DesktopChannels.handlers['dsh/notify']!('updateChannels', const <String, Object?>{});
       final sysItems = ((winCalls.last.arguments! as Map)['items'] as List).cast<Map>();
-      expect(sysItems.map((e) => e['label']).whereType<String>().toList(), ['打开', '配对手机', '使用软件渲染重启', '退出']);
+      expect(sysItems.map((e) => e['label']).whereType<String>().toList(), ['打开', '配对手机', '检查更新', '使用软件渲染重启', '退出']);
     });
 
     test('native tray render-mode toggle persists mode and restarts cleanly (#3893)', () async {
@@ -303,7 +303,7 @@ void main() {
 
       const codec = StandardMethodCodec();
       await messenger.handlePlatformMessage(
-        'dsh/windows',
+        'dsh/desktop',
         codec.encodeMethodCall(const MethodCall('onTrayAction', 'toggle_render_mode')),
         (_) {},
       );
@@ -320,7 +320,7 @@ void main() {
       winCalls.clear();
       exitCodes.clear();
       DesktopWindow.instance.debugExit = exitCodes.add;
-      messenger.setMockMethodCallHandler(windowsChannel, (call) async {
+      messenger.setMockMethodCallHandler(runnerChannel, (call) async {
         winCalls.add(call);
         if (call.method == 'getRenderMode') {
           return {'mode': 'software', 'effective': 'software', 'source': 'config', 'anglePlatform': 'swiftshader'};
@@ -332,10 +332,10 @@ void main() {
       expect(DesktopWindow.instance.isSoftwareRender, isTrue);
       final swItems = ((winCalls.firstWhere((c) => c.method == 'trayInit').arguments! as Map)['items'] as List)
           .cast<Map>();
-      expect(swItems.map((e) => e['label']).whereType<String>().toList(), ['打开', '配对手机', '恢复硬件渲染并重启', '退出']);
+      expect(swItems.map((e) => e['label']).whereType<String>().toList(), ['打开', '配对手机', '检查更新', '恢复硬件渲染并重启', '退出']);
 
       await messenger.handlePlatformMessage(
-        'dsh/windows',
+        'dsh/desktop',
         codec.encodeMethodCall(const MethodCall('onTrayAction', 'toggle_render_mode')),
         (_) {},
       );
@@ -345,7 +345,7 @@ void main() {
     });
 
     test('failed setRenderMode keeps the app running instead of quitting (#3893)', () async {
-      messenger.setMockMethodCallHandler(windowsChannel, (call) async {
+      messenger.setMockMethodCallHandler(runnerChannel, (call) async {
         winCalls.add(call);
         if (call.method == 'getRenderMode') {
           return {'mode': 'auto', 'effective': 'hardware', 'source': 'default', 'anglePlatform': ''};
@@ -359,7 +359,7 @@ void main() {
 
       const codec = StandardMethodCodec();
       await messenger.handlePlatformMessage(
-        'dsh/windows',
+        'dsh/desktop',
         codec.encodeMethodCall(const MethodCall('onTrayAction', 'toggle_render_mode')),
         (_) {},
       );
@@ -380,7 +380,7 @@ void main() {
       // Pair action before any listener sets pending flag and brings window forward.
       const codec = StandardMethodCodec();
       await messenger.handlePlatformMessage(
-        'dsh/windows',
+        'dsh/desktop',
         codec.encodeMethodCall(const MethodCall('onTrayAction', 'pair')),
         (_) {},
       );
@@ -400,14 +400,14 @@ void main() {
     });
 
     test('an initial Shell failure can recover, refreshes locale on restore, and a lost tray cannot hide the window', () async {
-      messenger.setMockMethodCallHandler(windowsChannel, (call) async {
+      messenger.setMockMethodCallHandler(runnerChannel, (call) async {
         winCalls.add(call);
         if (call.method == 'trayInit') throw PlatformException(code: 'tray_unavailable');
         return true;
       });
       await DesktopWindow.instance.debugInitTray();
       Future<void> notify(String event) => messenger.handlePlatformMessage(
-        'dsh/windows',
+        'dsh/desktop',
         const StandardMethodCodec().encodeMethodCall(MethodCall('onTrayAction', event)),
         (_) {},
       );
@@ -425,7 +425,7 @@ void main() {
       final restoredItems = ((restoredUpdates.single.arguments! as Map)['items'] as List).cast<Map>();
       expect(
         restoredItems.map((e) => e['label']).whereType<String>().toList(),
-        ['Open', 'Pair a phone', 'Restart with software rendering', 'Quit'],
+        ['Open', 'Pair a phone', 'Check for updates', 'Restart with software rendering', 'Quit'],
       );
 
       await notify('unavailable');
@@ -435,8 +435,8 @@ void main() {
       expect(DesktopWindow.instance.isTrayReady, isTrue);
     });
 
-    test('when tray initialization fails, close quits instead of hiding into an invisible tray', () async {
-      messenger.setMockMethodCallHandler(windowsChannel, (call) async {
+    test('when tray initialization fails, close quits immediately instead of staying alive', () async {
+      messenger.setMockMethodCallHandler(runnerChannel, (call) async {
         winCalls.add(call);
         if (call.method == 'trayInit') {
           throw PlatformException(code: 'tray_unavailable', message: 'no shell');
@@ -448,8 +448,57 @@ void main() {
 
       DesktopWindow.instance.close();
       await pumpEventQueue();
-      expect(wmCalls.map((c) => c.method), isNot(contains('hide')));
+      expect(wmCalls.map((c) => c.method), containsAllInOrder(['hide', 'setPreventClose', 'destroy']));
       expect(winCalls.where((c) => c.method == 'trayDestroy'), isEmpty);
+      expect(exitCodes, [0]);
+    });
+
+    test('close-to-tray skips onBeforeQuit; quit hides first and runs it once before window destroy', () async {
+      await DesktopWindow.instance.debugInitTray();
+      final events = <String>[];
+      var calls = 0;
+      DesktopWindow.instance.onBeforeQuit = () async {
+        calls++;
+        events.add('beforeQuit');
+        expect(wmCalls.map((c) => c.method), contains('hide'));
+        expect(winCalls.where((c) => c.method == 'trayDestroy'), hasLength(1));
+        expect(wmCalls.where((c) => c.method == 'destroy'), isEmpty);
+      };
+
+      DesktopWindow.instance.close();
+      await pumpEventQueue();
+      expect(calls, 0);
+      expect(exitCodes, isEmpty);
+      expect(wmCalls.where((c) => c.method == 'hide'), hasLength(1));
+
+      await DesktopWindow.instance.quit();
+      await DesktopWindow.instance.quit();
+      expect(calls, 1);
+      expect(events, ['beforeQuit']);
+      expect(wmCalls.where((c) => c.method == 'hide'), hasLength(2));
+      expect(wmCalls.map((c) => c.method), contains('destroy'));
+      expect(exitCodes, [0]);
+    });
+
+    test('failing or hanging onBeforeQuit still destroys the window and exits', () async {
+      await DesktopWindow.instance.debugInitTray();
+      DesktopWindow.instance.onBeforeQuit = () async => throw StateError('boom');
+      await DesktopWindow.instance.quit();
+      expect(wmCalls.map((c) => c.method), contains('destroy'));
+      expect(exitCodes, [0]);
+
+      DesktopWindow.instance.debugReset();
+      DesktopWindow.instance.debugUseNativeWindowsTray = true;
+      DesktopWindow.instance.debugQuitGrace = Duration.zero;
+      DesktopWindow.instance.debugBeforeQuitTimeout = const Duration(milliseconds: 50);
+      wmCalls.clear();
+      exitCodes.clear();
+      DesktopWindow.instance.debugExit = exitCodes.add;
+      await DesktopWindow.instance.debugInitTray();
+      DesktopWindow.instance.onBeforeQuit = () => Future<void>.delayed(const Duration(seconds: 5));
+
+      await DesktopWindow.instance.quit();
+      expect(wmCalls.map((c) => c.method), contains('destroy'));
       expect(exitCodes, [0]);
     });
   });

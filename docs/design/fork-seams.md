@@ -297,6 +297,20 @@
 
 **真机**：Pixel 4（Android 13）`adb install -r` 覆盖 2.1.0（build 12180913），`firstInstallTime` 未变（数据保留）：冷启动进入历史会话，引擎绿色「本机 · workspace」；设置页「本机引擎 · 运行中 · DSH 0.3.0-rc.2」；发「ping-latest-check」回复「pong，latest 这个收到了。」（4.6 秒 / 1 步）；Edge 云端朗读与三套 fork 语音分区在；通话全屏「在听」→ 收起卡片 → Home 系统画中画 → 挂断清场，logcat 有 `call end`，无 `FATAL EXCEPTION` / ANR。Xperia 在同步构建期间无线调试连接掉线（mDNS 旧广播、IP 不可达），本次未能安装，待重连补装。
 
+### 2026-12-23 同步回填（MIC-129：self-dev 线合并上游 40 提交，v2.2.0 / v2.3.3）
+
+**范围**：上游 `82dd2e670` → `da15c4d81`（40 提交，1094 文件，+227518/−38128），版本 2.1.0 → **2.3.3**（含 2.2.0、2.3.0、2.3.1、2.3.2、2.3.3；新增 Linux/macOS 桌面端、Skydive 实验室、蜂巢/伙伴小屋精修与多语言文案）。按 R8 用 merge 吸收；前后打 `archive/self-dev-{before,after}-sync-20261223` tag。
+
+**实际冲突 6 个文件**：`root_gate.dart`（上游仍 CRLF，取新内容重导 LF 后放回 fork(call) `CallCardLayer` import 包层）；`pubspec.yaml`（上游 2.3.3 版本与 macOS `menu_bar.png` 资产 vs fork(wake) 的 `lpinyin` / wake 资产，取并集）；`app/windows/runner/{CMakeLists.txt,flutter_window.cpp,main.cpp}`（fork 仅行尾改动，取上游内容重导 LF）；`tooling/companion/memory-model-fixtures.json`（fork 仅行尾改动，取上游新哈希）。上游新增 CRLF 文件 `packages/dsh_client/test/hive_watch_test.dart`、`app/macos/.gitignore` 已归一 LF。热点 `MainActivity.kt`、`DshFlutterEngine.kt`、`SpeechPlugin.kt`、`voice_settings_page.dart`、`voice_call_page.dart`、`app.dart` 自动合并，fork 块与三套语音分区完整。
+
+**验证**：`flutter analyze` 0 issue；`test/{arch,speech,state,feel,phone,plugins,providers,pets,agents,notify,l10n}` 4847 通过、168 跳过、258 失败**全部**是 golden 像素差（`Pixel test failed`，本机字体环境差异）；Kotlin 单测 `SoftwareAecTest`/`KaldiFbankTest`/`SpeechGateTest` 通过；`l10n_merge --check`（114 parts / 12116 keys）、`guide_sync --check`（40 文件）、`make_replay_viewer --check`、`sync-skill --check`、`check_docs_hygiene`、`runtime/tests/test_patch_dsh.py` 通过。
+
+**构建**：运行时取官方 2.3.3 arm64 发布 APK 的 `assets/runtime` + 4 个 JNI 库（`check_runtime_bundle.py arm64` 通过，`r17-dsh0.3.0-rc.2-node24.22.3-ubuntu24.04.5-f14c19342b3b`；APK 内 manifest 与官方 sha256 一致，rootfs 201331528 字节与 manifest 一致）；`tooling/build-apk.sh -f arm64 --release --no-companion` 成功：2.3.3 / build **12232041** / 318.2 MB。
+
+**真机（按要求先 Pixel 测试通过，再装 Xperia）**：
+- Pixel 4（Android 13）`adb install -r` 覆盖 2.1.0 → 2.3.3；`firstInstallTime` 未变（数据保留）。冷启动进入历史会话，引擎绿色「本机 · workspace」，设置页「本机引擎 · 运行中 · DSH 0.3.0-rc.2」；发「ping-2.3.3-check」回复「pong，2.3.3 也收到了。」（3.9 秒 / 1 步）；语音设置三套 fork 分区与上游「后台保持通话」均在；通话全屏「在听」→ 收起卡片 → Home 系统画中画 → 回前台挂断清场，logcat `SoftwareAec` 打出 `call end`，无 `FATAL EXCEPTION` / ANR。
+- Xperia 1 IV（XQ-CQ72，无线 adb）在 Pixel 验证通过后 `adb install -r` 覆盖 2.2.0 → 2.3.3；`firstInstallTime` 保持 `2026-11-16 21:20:25`；冷启动进程存活、`DshLaunch` 完成、无 `FATAL EXCEPTION` / ANR（设备锁屏，未做界面交互）。
+
 ---
 
 ## 4. MIC-94 验收覆盖对照
